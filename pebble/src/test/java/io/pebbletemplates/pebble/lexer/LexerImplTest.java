@@ -5,6 +5,10 @@ import io.pebbletemplates.pebble.extension.ExtensionRegistry;
 import io.pebbletemplates.pebble.extension.core.CoreExtension;
 import io.pebbletemplates.pebble.loader.Loader;
 import io.pebbletemplates.pebble.loader.StringLoader;
+import io.pebbletemplates.pebble.node.expression.AddExpression;
+import io.pebbletemplates.pebble.operator.Associativity;
+import io.pebbletemplates.pebble.operator.BinaryOperator;
+import io.pebbletemplates.pebble.operator.BinaryOperatorImpl;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.Reader;
+import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -111,6 +116,51 @@ class LexerImplTest {
 
     assertThat(tokenStream.peek(i).getType()).isEqualTo(Token.Type.EOF);
     assertThat(tokenStream.peek(i++).getValue()).isNull();
+  }
+
+  /**
+   * Test that the longest operator wins and that a letter operator needs a word boundary.
+   */
+  @Test
+  void testLongestOperatorAndWordBoundary() {
+    Loader<String> loader = new StringLoader();
+    Reader templateReader = loader.getReader("{{ a is not b or c or_d and1 }}");
+
+    TokenStream tokenStream = this.lexer.tokenize(templateReader, this.TEMPLATE_NAME);
+
+    int i = 1;
+    assertThat(tokenStream.peek(i++).getValue()).isEqualTo("a");
+    assertThat(tokenStream.peek(i).getType()).isEqualTo(Token.Type.OPERATOR);
+    assertThat(tokenStream.peek(i++).getValue()).isEqualTo("is not");
+    assertThat(tokenStream.peek(i++).getValue()).isEqualTo("b");
+    assertThat(tokenStream.peek(i).getType()).isEqualTo(Token.Type.OPERATOR);
+    assertThat(tokenStream.peek(i++).getValue()).isEqualTo("or");
+    assertThat(tokenStream.peek(i++).getValue()).isEqualTo("c");
+    assertThat(tokenStream.peek(i).getType()).isEqualTo(Token.Type.NAME);
+    assertThat(tokenStream.peek(i++).getValue()).isEqualTo("or_d");
+    assertThat(tokenStream.peek(i).getType()).isEqualTo(Token.Type.NAME);
+    assertThat(tokenStream.peek(i++).getValue()).isEqualTo("and1");
+    assertThat(tokenStream.peek(i).getType()).isEqualTo(Token.Type.PRINT_END);
+  }
+
+  /**
+   * Test a custom operator with a surrogate pair.
+   */
+  @Test
+  void testCustomOperatorWithSurrogatePair() {
+    Syntax syntax = new Syntax.Builder().setEnableNewLineTrimming(false).build();
+    BinaryOperator operator = new BinaryOperatorImpl("\uD835\uDD38", 30, AddExpression.class,
+        Associativity.LEFT);
+    LexerImpl customLexer = new LexerImpl(syntax, Collections.emptyList(),
+        Collections.singletonList(operator));
+    Loader<String> loader = new StringLoader();
+    Reader templateReader = loader.getReader("{{ a \uD835\uDD38 b }}");
+
+    TokenStream tokenStream = customLexer.tokenize(templateReader, this.TEMPLATE_NAME);
+
+    assertThat(tokenStream.peek(2).getType()).isEqualTo(Token.Type.OPERATOR);
+    assertThat(tokenStream.peek(2).getValue()).isEqualTo("\uD835\uDD38");
+    assertThat(tokenStream.peek(3).getValue()).isEqualTo("b");
   }
 
   /**
