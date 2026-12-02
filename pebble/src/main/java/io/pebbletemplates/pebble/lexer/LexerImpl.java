@@ -131,6 +131,17 @@ public final class LexerImpl implements Lexer {
   private Pattern regexOperators;
 
   /**
+   * The operator symbols in the order of the operator regex, or null if the regex must be used.
+   */
+  private String[] operators;
+
+  /**
+   * For each entry of {@link #operators}: whether the operator must not be followed by
+   * [a-zA-Z0-9_].
+   */
+  private boolean[] operatorNeedsBoundary;
+
+  /**
    * Constructor
    *
    * @param syntax The primary syntax
@@ -415,12 +426,23 @@ public final class LexerImpl implements Lexer {
      */
 
     // operators
-    Matcher matcher = this.regexOperators.matcher(this.source);
-    if (matcher.lookingAt()) {
-      token = this.source.substring(matcher.end());
-      this.pushToken(Token.Type.OPERATOR, token);
-      this.source.advance(matcher.end());
-      return;
+    Matcher matcher;
+    if (this.operators != null) {
+      int end = this.matchOperator();
+      if (end >= 0) {
+        token = this.source.substring(end);
+        this.pushToken(Token.Type.OPERATOR, token);
+        this.source.advance(end);
+        return;
+      }
+    } else {
+      matcher = this.regexOperators.matcher(this.source);
+      if (matcher.lookingAt()) {
+        token = this.source.substring(matcher.end());
+        this.pushToken(Token.Type.OPERATOR, token);
+        this.source.advance(matcher.end());
+        return;
+      }
     }
 
     // names
@@ -626,6 +648,50 @@ public final class LexerImpl implements Lexer {
   }
 
   /**
+   * Same result as the operator regex with lookingAt: the first operator in sorted order that
+   * matches at the start of the source.
+   *
+   * @return the end of the matched operator, or -1 if none matches
+   */
+  private int matchOperator() {
+    String[] operators = this.operators;
+    boolean[] needsBoundary = this.operatorNeedsBoundary;
+    int length = this.source.length();
+    if (length == 0) {
+      return -1;
+    }
+    char first = this.source.charAt(0);
+    for (int i = 0; i < operators.length; i++) {
+      String operator = operators[i];
+      if (operator.charAt(0) != first || !this.source.startsWith(operator, 0)) {
+        continue;
+      }
+      int end = operator.length();
+      if (needsBoundary[i] && end < length) {
+        char next = this.source.charAt(end);
+        if ((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z')
+            || (next >= '0' && next <= '9') || next == '_') {
+          continue;
+        }
+      }
+      return end;
+    }
+    return -1;
+  }
+
+  /**
+   * Whether an operator can be matched with a plain scan: it has no surrogate chars.
+   */
+  private static boolean isPlainOperator(String operator) {
+    for (int i = 0; i < operator.length(); i++) {
+      if (Character.isSurrogate(operator.charAt(i))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
    * Pop state from the stack
    */
   private void popState() {
@@ -648,12 +714,42 @@ public final class LexerImpl implements Lexer {
       operators.add(operator.getSymbol());
     }
 
+    for (String operator : operators) {
+      if (operator.isEmpty()) {
+        throw new IllegalArgumentException("Operator symbol cannot be empty");
+      }
+    }
+
     /*
      * Since java's matcher doesn't conform with the posix standard of matching the longest
      * alternative (it matches the first alternative), we must first sort all of the operators by
      * length before creating the regex. This is to help match "is not" over "is".
      */
     operators.sort(StringLengthComparator.INSTANCE);
+
+    // operators that a plain scan matches exactly like the regex do not need the regex
+    boolean plain = true;
+    for (String operator : operators) {
+      if (!isPlainOperator(operator)) {
+        plain = false;
+        break;
+      }
+    }
+    if (plain) {
+      int size = operators.size();
+      this.operators = operators.toArray(new String[size]);
+      this.operatorNeedsBoundary = new boolean[size];
+      for (int i = 0; i < size; i++) {
+        String operator = this.operators[i];
+        char nextChar = operator.charAt(operator.length() - 1);
+        this.operatorNeedsBoundary[i] = Character.isLetter(nextChar)
+            || Character.getType(nextChar) == Character.LETTER_NUMBER;
+      }
+      this.regexOperators = null;
+      return;
+    }
+    this.operators = null;
+    this.operatorNeedsBoundary = null;
 
     StringBuilder regex = new StringBuilder("^");
 

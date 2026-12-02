@@ -173,6 +173,23 @@ public class TemplateSource implements CharSequence {
     return numOfCharacters;
   }
 
+  /**
+   * Whether the remaining source has {@code prefix} at {@code index}.
+   */
+  boolean startsWith(String prefix, int index) {
+    int length = prefix.length();
+    if (index + length > this.size) {
+      return false;
+    }
+    int base = this.offset + index;
+    for (int i = 0; i < length; i++) {
+      if (this.source[base + i] != prefix.charAt(i)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   public String substring(int start, int end) {
     return new String(Arrays.copyOfRange(source, this.offset + start, this.offset + end));
   }
