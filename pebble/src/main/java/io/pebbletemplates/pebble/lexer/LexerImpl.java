@@ -680,13 +680,9 @@ public final class LexerImpl implements Lexer {
   }
 
   /**
-   * Whether an operator can be matched with a plain scan: it is not empty and has no surrogate
-   * chars.
+   * Whether an operator can be matched with a plain scan: it has no surrogate chars.
    */
   private static boolean isPlainOperator(String operator) {
-    if (operator.isEmpty()) {
-      return false;
-    }
     for (int i = 0; i < operator.length(); i++) {
       if (Character.isSurrogate(operator.charAt(i))) {
         return false;
@@ -716,6 +712,12 @@ public final class LexerImpl implements Lexer {
 
     for (BinaryOperator operator : this.binaryOperators) {
       operators.add(operator.getSymbol());
+    }
+
+    for (String operator : operators) {
+      if (operator.isEmpty()) {
+        throw new IllegalArgumentException("Operator symbol cannot be empty");
+      }
     }
 
     /*

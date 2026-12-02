@@ -151,8 +151,9 @@ class LexerImplTest {
   void testEmptyCustomOperator() {
     LexerImpl customLexer = this.lexerWithOperators("");
 
-    assertThrows(StringIndexOutOfBoundsException.class,
+    IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
         () -> this.tokens(customLexer, "{{ a and b }}"));
+    assertThat(exception.getMessage()).isEqualTo("Operator symbol cannot be empty");
   }
 
   /**
