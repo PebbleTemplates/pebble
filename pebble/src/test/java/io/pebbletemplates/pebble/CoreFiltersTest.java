@@ -675,6 +675,54 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testSortingFiltersDoNotChangeTheInputList() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ words | sort | join(',') }} "
+        + "{{ words | rsort | join(',') }} {{ words | reverse | join(',') }} {{ words | join(',') }}");
+    List<String> words = new ArrayList<>(Arrays.asList("b", "c", "a"));
+
+    Map<String, Object> context = new HashMap<>();
+    context.put("words", words);
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("a,b,c c,b,a a,c,b b,c,a", writer.toString());
+    assertEquals(Arrays.asList("b", "c", "a"), words);
+  }
+
+  @Test
+  void testSortFilterDoesNotChangeTheInputArray() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ words | sort | join(',') }}");
+    String[] words = {"b", "c", "a"};
+
+    Map<String, Object> context = new HashMap<>();
+    context.put("words", words);
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("a,b,c", writer.toString());
+    assertArrayEquals(new String[]{"b", "c", "a"}, words);
+  }
+
+  @Test
+  void testSortingFiltersWithUnmodifiableList() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ words | sort | join(',') }} "
+        + "{{ words | rsort | join(',') }} {{ words | reverse | join(',') }}");
+
+    Map<String, Object> context = new HashMap<>();
+    context.put("words", Collections.unmodifiableList(Arrays.asList("b", "c", "a")));
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("a,b,c c,b,a a,c,b", writer.toString());
+  }
+
+  @Test
   void testTitle() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();
