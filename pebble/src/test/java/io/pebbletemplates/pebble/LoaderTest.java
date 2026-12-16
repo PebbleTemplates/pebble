@@ -47,6 +47,49 @@ class LoaderTest {
   }
 
   @Test
+  void testClassLoaderLoaderRejectsParentSegments() {
+    ClasspathLoader loader = new ClasspathLoader(classLoaderWithRootPropertiesForTraversal());
+    loader.setPrefix("templates");
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(loader).strictVariables(false).build();
+
+    assertThrows(LoaderException.class, () -> pebble.getTemplate("../testMessages.properties"));
+    assertThrows(LoaderException.class, () -> pebble.getTemplate("..\\testMessages.properties"));
+  }
+
+  @Test
+  void testClassLoaderLoaderRejectsParentSegmentsInIncludes() throws PebbleException, IOException {
+    ClasspathLoader classpathLoader =
+        new ClasspathLoader(classLoaderWithRootPropertiesForTraversal());
+    classpathLoader.setPrefix("templates");
+    Loader<?> loader = new DelegatingLoader(Arrays.asList(classpathLoader, new StringLoader()));
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(loader).strictVariables(false).build();
+
+    PebbleTemplate control = pebble.getTemplate(
+        "{% include 'loader/template.loaderTest.peb' %}");
+    Writer controlWriter = new StringWriter();
+    control.evaluate(controlWriter);
+    assertEquals("SUCCESS", controlWriter.toString());
+
+    PebbleTemplate attack = pebble.getTemplate(
+        "{% include 'x/../../testMessages.properties' %}");
+    Writer attackWriter = new StringWriter();
+    attack.evaluate(attackWriter);
+    assertFalse(attackWriter.toString().contains("greeting=Hello"));
+  }
+
+  private static ClassLoader classLoaderWithRootPropertiesForTraversal() {
+    return new ClassLoader(ClasspathLoader.class.getClassLoader()) {
+      @Override
+      public InputStream getResourceAsStream(String name) {
+        if (name.contains("..") && name.endsWith("testMessages.properties")) {
+          return super.getResourceAsStream("testMessages.properties");
+        }
+        return super.getResourceAsStream(name);
+      }
+    };
+  }
+
+  @Test
   void testClassLoaderLoaderWithNestedTemplate() throws PebbleException, IOException {
     Loader<?> loader = new ClasspathLoader();
     loader.setPrefix("templates");
