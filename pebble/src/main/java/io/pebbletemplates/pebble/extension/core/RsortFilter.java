@@ -12,6 +12,7 @@ import io.pebbletemplates.pebble.extension.Filter;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,7 @@ public class RsortFilter implements Filter {
     if (input == null) {
       return null;
     }
-    List<Comparable> collection = (List<Comparable>) input;
+    List<Comparable> collection = new ArrayList<>((List<Comparable>) input);
     collection.sort(Collections.reverseOrder());
     return collection;
   }

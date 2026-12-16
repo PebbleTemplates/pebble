@@ -13,6 +13,7 @@ import io.pebbletemplates.pebble.extension.Filter;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -35,9 +36,9 @@ public class SortFilter implements Filter {
 
     List<Comparable> collection;
     if (input instanceof List) {
-      collection = (List<Comparable>) input;
+      collection = new ArrayList<>((List<Comparable>) input);
     } else if (input instanceof Comparable[]) {
-      collection = Arrays.asList((Comparable[]) input);
+      collection = new ArrayList<>(Arrays.asList((Comparable[]) input));
     } else {
       throw new PebbleException(null, "Unsupported input type for sort filter", lineNumber,
           self.getName());

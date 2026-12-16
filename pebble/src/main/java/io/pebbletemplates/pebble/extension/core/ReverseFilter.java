@@ -4,6 +4,7 @@ import io.pebbletemplates.pebble.extension.Filter;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,7 @@ public class ReverseFilter implements Filter {
     if (input == null) {
       return null;
     }
-    List collection = (List) input;
+    List collection = new ArrayList<>((List) input);
     Collections.reverse(collection);
     return collection;
   }
