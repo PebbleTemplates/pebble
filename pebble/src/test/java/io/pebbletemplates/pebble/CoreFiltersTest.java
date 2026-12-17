@@ -552,6 +552,26 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testAbbreviateWithLengthEqualToInputLength() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    PebbleTemplate template = pebble.getTemplate("{{ 'hello' | abbreviate(5) }}");
+    Writer writer = new StringWriter();
+    template.evaluate(writer);
+    assertEquals("hello", writer.toString());
+  }
+
+  @Test
+  void testAbbreviateShortInputWithSmallerLength() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    PebbleTemplate template = pebble.getTemplate("{{ 'abc' | abbreviate(2) }}");
+    Writer writer = new StringWriter();
+    template.evaluate(writer);
+    assertEquals("ab", writer.toString());
+  }
+
+  @Test
   void testAbbreviateWithLengthBeyondIntRange() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();
