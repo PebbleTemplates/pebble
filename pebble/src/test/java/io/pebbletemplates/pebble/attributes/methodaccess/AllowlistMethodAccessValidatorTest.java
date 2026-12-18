@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.pebbletemplates.pebble.PebbleEngine;
+import io.pebbletemplates.pebble.error.ClassAccessException;
 import io.pebbletemplates.pebble.loader.StringLoader;
 import io.pebbletemplates.pebble.node.ForNode;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
+import java.io.StringWriter;
 import java.io.Writer;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -16,6 +19,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -243,6 +247,118 @@ class AllowlistMethodAccessValidatorTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> builder.allowMethod(Foo.class, (String) null))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void fieldsFollowTheTypeAndPackageRules() throws Exception {
+    AllowlistMethodAccessValidator underTest = AllowlistMethodAccessValidator.builder()
+        .allowTypes(FieldHolder.class)
+        .restrictFieldAccess()
+        .build();
+    Field allowed = FieldHolder.class.getField("title");
+    Field denied = FieldOwner.class.getField("secret");
+
+    assertThat(underTest.isFieldAccessAllowed(new FieldHolder(), allowed)).isTrue();
+    assertThat(underTest.isFieldAccessAllowed(new FieldOwner(), denied)).isFalse();
+    assertThat(AllowlistMethodAccessValidator.builder()
+        .allowPackages(FieldOwner.class.getPackage().getName()).restrictFieldAccess().build()
+        .isFieldAccessAllowed(new FieldOwner(), denied)).isTrue();
+  }
+
+  @Test
+  void subtypeFieldsAreNotAllowedThroughSupertypeRule() throws Exception {
+    AllowlistMethodAccessValidator underTest = AllowlistMethodAccessValidator.builder()
+        .allowTypes(FieldHolder.class)
+        .restrictFieldAccess()
+        .build();
+
+    assertThat(underTest.isFieldAccessAllowed(new FieldHolderChild(),
+        FieldHolderChild.class.getField("extra"))).isFalse();
+    assertThat(underTest.isFieldAccessAllowed(new FieldHolderChild(),
+        FieldHolder.class.getField("title"))).isTrue();
+  }
+
+  @Test
+  void staticFieldsAreAlwaysDenied() throws Exception {
+    AllowlistMethodAccessValidator underTest = AllowlistMethodAccessValidator.builder()
+        .allowTypes(Object.class)
+        .allowPackages(FieldOwner.class.getPackage().getName())
+        .restrictFieldAccess()
+        .build();
+
+    assertThat(underTest.isFieldAccessAllowed(new FieldOwner(),
+        FieldOwner.class.getField("CONSTANT"))).isFalse();
+    assertThat(underTest.isFieldAccessAllowed(new FieldOwner(),
+        FieldSettings.class.getField("API_KEY"))).isFalse();
+  }
+
+  @Test
+  void deniedFieldsAreRejectedInTemplates() throws Exception {
+    PebbleEngine pebble = new PebbleEngine.Builder()
+        .loader(new StringLoader())
+        .methodAccessValidator(AllowlistMethodAccessValidator.builder()
+            .allowDefaults()
+            .allowTypes(FieldHolder.class)
+            .restrictFieldAccess()
+            .build())
+        .build();
+    Map<String, Object> context = new HashMap<>();
+    context.put("holder", new FieldHolder());
+
+    assertThat(render(pebble, "{{ holder.title }}", context)).isEqualTo("title");
+    assertThatThrownBy(() -> render(pebble, "{{ holder.owner.secret }}", context))
+        .isInstanceOf(ClassAccessException.class);
+    assertThatThrownBy(() -> render(pebble, "{{ holder.owner.API_KEY }}", context))
+        .isInstanceOf(ClassAccessException.class);
+  }
+
+  @Test
+  void fieldsAreNotCheckedByDefault() throws Exception {
+    AllowlistMethodAccessValidator underTest = AllowlistMethodAccessValidator.builder()
+        .allowDefaults()
+        .build();
+
+    assertThat(underTest.isFieldAccessAllowed(new FieldOwner(),
+        FieldOwner.class.getField("secret"))).isTrue();
+    assertThat(underTest.isFieldAccessAllowed(new FieldOwner(),
+        FieldOwner.class.getField("CONSTANT"))).isTrue();
+  }
+
+  @Test
+  void otherValidatorsAllowFieldsByDefault() throws Exception {
+    MethodAccessValidator underTest = (object, method) -> false;
+
+    assertThat(underTest.isFieldAccessAllowed(new FieldOwner(),
+        FieldOwner.class.getField("secret"))).isTrue();
+  }
+
+  private static String render(PebbleEngine pebble, String source, Map<String, Object> context)
+      throws Exception {
+    StringWriter writer = new StringWriter();
+    pebble.getTemplate(source).evaluate(writer, context);
+    return writer.toString();
+  }
+
+  public static class FieldHolder {
+
+    public String title = "title";
+    public FieldOwner owner = new FieldOwner();
+  }
+
+  public static class FieldHolderChild extends FieldHolder {
+
+    public String extra = "extra";
+  }
+
+  public interface FieldSettings {
+
+    String API_KEY = "key";
+  }
+
+  public static class FieldOwner implements FieldSettings {
+
+    public static final String CONSTANT = "constant";
+    public String secret = "secret";
   }
 
   private static Stream<Method> provideUnsafeMethod() {

@@ -79,6 +79,11 @@ public class DefaultAttributeResolver implements AttributeResolver {
                 .isMethodAccessAllowed(instance, (Method) member)) {
           throw new ClassAccessException((Method) member, filename, lineNumber);
         }
+        if (member instanceof Field
+            && !context.getEvaluationOptions().getMethodAccessValidator()
+                .isFieldAccessAllowed(instance, (Field) member)) {
+          throw new ClassAccessException((Field) member, filename, lineNumber);
+        }
         return new ResolvedAttribute(this.invokeMember(instance, member, argumentValues, filename, lineNumber));
       }
     }
