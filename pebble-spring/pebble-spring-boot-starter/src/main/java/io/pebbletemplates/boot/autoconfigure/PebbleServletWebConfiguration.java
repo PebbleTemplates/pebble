@@ -58,6 +58,7 @@ class PebbleServletWebConfiguration extends AbstractPebbleConfiguration {
         pvr.setExposeSpringMacroHelpers(properties.getServlet().isExposeSpringMacroHelpers());
         pvr.setRequestContextAttribute(properties.getRequestContextAttribute());
         pvr.setCharacterEncoding(properties.getCharsetName());
+        pvr.setExposeBeans(properties.isExposeBeans());
         pvr.setOrder(Ordered.LOWEST_PRECEDENCE - 10);
 
         return pvr;

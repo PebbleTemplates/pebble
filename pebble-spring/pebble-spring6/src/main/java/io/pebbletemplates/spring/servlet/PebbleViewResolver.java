@@ -15,6 +15,7 @@ import org.springframework.web.servlet.view.AbstractUrlBasedView;
 public class PebbleViewResolver extends AbstractTemplateViewResolver implements InitializingBean {
 
   private String characterEncoding = "UTF-8";
+  private boolean exposeBeans;
   private final PebbleEngine pebbleEngine;
 
   public PebbleViewResolver(PebbleEngine pebbleEngine) {
@@ -33,12 +34,17 @@ public class PebbleViewResolver extends AbstractTemplateViewResolver implements 
     this.characterEncoding = characterEncoding;
   }
 
+  public void setExposeBeans(boolean exposeBeans) {
+    this.exposeBeans = exposeBeans;
+  }
+
   @Override
   protected AbstractUrlBasedView buildView(String viewName) throws Exception {
     PebbleView view = (PebbleView) super.buildView(viewName);
     view.setTemplateName(viewName);
     view.setPebbleEngine(this.pebbleEngine);
     view.setCharacterEncoding(this.characterEncoding);
+    view.setExposeBeans(this.exposeBeans);
 
     return view;
   }

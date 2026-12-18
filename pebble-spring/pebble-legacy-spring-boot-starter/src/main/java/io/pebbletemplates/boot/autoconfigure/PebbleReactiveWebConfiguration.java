@@ -45,6 +45,7 @@ class PebbleReactiveWebConfiguration extends AbstractPebbleConfiguration {
     resolver.setSuffix(properties.getSuffix());
     resolver.setViewNames(properties.getViewNames());
     resolver.setRequestContextAttribute(properties.getRequestContextAttribute());
+    resolver.setExposeBeans(properties.isExposeBeans());
     return resolver;
   }
 }

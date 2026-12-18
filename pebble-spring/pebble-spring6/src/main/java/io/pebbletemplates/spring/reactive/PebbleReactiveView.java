@@ -34,6 +34,7 @@ public class PebbleReactiveView extends AbstractUrlBasedView {
 
   private PebbleEngine pebbleEngine;
   private String templateName;
+  private boolean exposeBeans;
 
   @Override
   public boolean checkResourceExists(Locale locale) {
@@ -71,11 +72,17 @@ public class PebbleReactiveView extends AbstractUrlBasedView {
 
   private Map<String, ?> addVariablesToModel(Map<String, ?> model, ServerWebExchange exchange) {
     Map<String, Object> attributes = new HashMap<>(Objects.requireNonNullElseGet(model, Map::of));
-    attributes.put(BEANS_VARIABLE_NAME, new Beans(this.getApplicationContext()));
+    if (this.exposeBeans) {
+      attributes.put(BEANS_VARIABLE_NAME, new Beans(this.getApplicationContext()));
+    }
     attributes.put(REQUEST_VARIABLE_NAME, exchange.getRequest());
     attributes.put(RESPONSE_VARIABLE_NAME, exchange.getResponse());
     attributes.put(SESSION_VARIABLE_NAME, exchange.getSession());
     return attributes;
+  }
+
+  public void setExposeBeans(boolean exposeBeans) {
+    this.exposeBeans = exposeBeans;
   }
 
   private Charset getCharset(@Nullable MediaType mediaType) {

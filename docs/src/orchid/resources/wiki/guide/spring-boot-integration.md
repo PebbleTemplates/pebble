@@ -60,6 +60,8 @@ for your starter version. Notable properties are:
   ``false``
 * ``pebble.allowPackages``: List of allowed packages to configure for the AllowlistMethodAccessValidator in the PebbleEngine. Defaults to
   ``null``
+* ``pebble.exposeBeans``: exposes Spring application beans to templates through the ``beans`` variable. Defaults to
+  ``false``. Enable it explicitly only when templates are trusted: ``pebble.exposeBeans=true``
 * ``pebble.greedyMatchMethod``: enable or disable the greedy matching mode for finding java method in the
   PebbleEngine. Defaults to ``false``
 * ``pebble.servlet.cache``: enables or disables PebbleEngine caches. Defaults to ``true``
@@ -181,7 +183,14 @@ PLEASE NOTE: you need to change the Loader's prefix and suffix to match the cust
 
 ## Features
 ### Access to Spring beans
-Spring beans are available to the template.
+Access to Spring application beans is disabled by default. Enable it explicitly for applications that trust their
+templates:
+
+```properties
+pebble.exposeBeans=true
+```
+
+Once enabled, beans are available to the template by name:
 ```twig
 {% verbatim %}{{ beans.beanName }}{% endverbatim %}
 ```

@@ -14,6 +14,7 @@ public class PebbleProperties extends AbstractTemplateViewResolverProperties {
   private boolean strictVariables;
   private boolean greedyMatchMethod;
   private String[] allowPackages;
+  private boolean exposeBeans;
 
   public PebbleProperties() {
     super(DEFAULT_PREFIX, DEFAULT_SUFFIX);
@@ -50,5 +51,13 @@ public class PebbleProperties extends AbstractTemplateViewResolverProperties {
 
   public void setAllowPackages(String[] allowPackages) {
     this.allowPackages = allowPackages;
+  }
+
+  public boolean isExposeBeans() {
+    return this.exposeBeans;
+  }
+
+  public void setExposeBeans(boolean exposeBeans) {
+    this.exposeBeans = exposeBeans;
   }
 }
