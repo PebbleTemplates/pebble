@@ -8,6 +8,7 @@
  */
 package io.pebbletemplates.pebble.error;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 public class ClassAccessException extends PebbleException {
@@ -16,6 +17,12 @@ public class ClassAccessException extends PebbleException {
 
   public ClassAccessException(Method method, String filename, Integer lineNumber) {
     super(null, String.format("For security reasons access to %s method is denied.", method),
+        lineNumber,
+        filename);
+  }
+
+  public ClassAccessException(Field field, String filename, Integer lineNumber) {
+    super(null, String.format("For security reasons access to %s field is denied.", field),
         lineNumber,
         filename);
   }

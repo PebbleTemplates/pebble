@@ -4,6 +4,7 @@ import io.pebbletemplates.pebble.node.ForNode;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
 import java.lang.reflect.AccessibleObject;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
@@ -44,6 +45,13 @@ import java.util.concurrent.ConcurrentMap;
  *
  * <p>The objects Pebble itself exposes to templates ({@code loop} variables and
  * {@code template.name}) are always allowed.
+ *
+ * <p>Attribute resolution falls back to public fields when no method of the requested name
+ * exists. By default these fields are not checked. With {@link Builder#restrictFieldAccess()},
+ * the type and package rules also apply to fields: a field can be read on an instance of an
+ * allowed type if that type exposes it, or on an instance of a class in an allowed package.
+ * Static fields and fields of the always denied types below are then denied. Rules added with
+ * {@link Builder#allowMethod(Class, String...)} do not cover fields.
  *
  * <p>Regardless of the configured rules, the following are always denied: static methods, the
  * {@code getClass}, {@code wait}, {@code notify} and {@code notifyAll} methods, and any method
@@ -96,7 +104,10 @@ public final class AllowlistMethodAccessValidator implements MethodAccessValidat
   private final List<Class<?>> allowedTypes;
   private final List<String> allowedPackages;
   private final Map<Class<?>, Set<String>> allowedMethods;
+  private final boolean restrictFieldAccess;
   private final ConcurrentMap<Class<?>, ConcurrentMap<Method, Boolean>> decisionCache =
+      new ConcurrentHashMap<>();
+  private final ConcurrentMap<Class<?>, ConcurrentMap<Field, Boolean>> fieldDecisionCache =
       new ConcurrentHashMap<>();
 
   private AllowlistMethodAccessValidator(Builder builder) {
@@ -107,6 +118,7 @@ public final class AllowlistMethodAccessValidator implements MethodAccessValidat
       methods.put(entry.getKey(), Collections.unmodifiableSet(new HashSet<>(entry.getValue())));
     }
     this.allowedMethods = Collections.unmodifiableMap(methods);
+    this.restrictFieldAccess = builder.restrictFieldAccess;
   }
 
   /**
@@ -141,6 +153,44 @@ public final class AllowlistMethodAccessValidator implements MethodAccessValidat
     return allowed;
   }
 
+  @Override
+  public boolean isFieldAccessAllowed(Object object, Field field) {
+    if (!this.restrictFieldAccess) {
+      return true;
+    }
+    if (object == null || field == null) {
+      return false;
+    }
+    // the decision only depends on the class of the object and on the field
+    ConcurrentMap<Field, Boolean> decisions = this.fieldDecisionCache.get(object.getClass());
+    if (decisions == null) {
+      decisions = new ConcurrentHashMap<>();
+      ConcurrentMap<Field, Boolean> existing =
+          this.fieldDecisionCache.putIfAbsent(object.getClass(), decisions);
+      if (existing != null) {
+        decisions = existing;
+      }
+    }
+    Boolean allowed = decisions.get(field);
+    if (allowed == null) {
+      allowed = this.computeFieldAccessAllowed(object, field);
+      decisions.put(field, allowed);
+    }
+    return allowed;
+  }
+
+  private boolean computeFieldAccessAllowed(Object object, Field field) {
+    if (Modifier.isStatic(field.getModifiers()) || isForbiddenType(object)) {
+      return false;
+    }
+    for (Class<?> type : this.allowedTypes) {
+      if (type.isInstance(object) && exposesField(type, field)) {
+        return true;
+      }
+    }
+    return this.isAllowedByPackage(object);
+  }
+
   private boolean computeMethodAccessAllowed(Object object, Method method) {
     if (this.isAlwaysForbidden(object, method)) {
       return false;
@@ -160,9 +210,12 @@ public final class AllowlistMethodAccessValidator implements MethodAccessValidat
   }
 
   private boolean isAlwaysForbidden(Object object, Method method) {
-    if (Modifier.isStatic(method.getModifiers()) || FORBIDDEN_METHODS.contains(method.getName())) {
-      return true;
-    }
+    return Modifier.isStatic(method.getModifiers())
+        || FORBIDDEN_METHODS.contains(method.getName())
+        || isForbiddenType(object);
+  }
+
+  private static boolean isForbiddenType(Object object) {
     for (Class<?> forbiddenType : FORBIDDEN_TYPES) {
       if (forbiddenType.isInstance(object)) {
         return true;
@@ -214,6 +267,18 @@ public final class AllowlistMethodAccessValidator implements MethodAccessValidat
     return type.isInterface() && findPublicMethod(Object.class, method) != null;
   }
 
+  /**
+   * Checks that the given type exposes the same public field, so that fields only declared by a
+   * subtype are not allowed through a supertype rule.
+   */
+  private static boolean exposesField(Class<?> type, Field field) {
+    try {
+      return type.getField(field.getName()).equals(field);
+    } catch (NoSuchFieldException | SecurityException e) {
+      return false;
+    }
+  }
+
   private static Method findPublicMethod(Class<?> type, Method method) {
     try {
       return type.getMethod(method.getName(), method.getParameterTypes());
@@ -230,8 +295,21 @@ public final class AllowlistMethodAccessValidator implements MethodAccessValidat
     private final Set<Class<?>> allowedTypes = new LinkedHashSet<>();
     private final Set<String> allowedPackages = new LinkedHashSet<>();
     private final Map<Class<?>, Set<String>> allowedMethods = new HashMap<>();
+    private boolean restrictFieldAccess;
 
     private Builder() {
+    }
+
+    /**
+     * Applies the type and package rules to public fields as well. Without this option, every
+     * public field can be read, including public fields of types that are not allowed and public
+     * static fields.
+     *
+     * @return this builder
+     */
+    public Builder restrictFieldAccess() {
+      this.restrictFieldAccess = true;
+      return this;
     }
 
     /**
