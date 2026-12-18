@@ -48,10 +48,7 @@ public class AbbreviateFilter implements Filter {
     String ellipsis = "...";
     int length = value.length();
 
-    if (length < maxWidth) {
-      return value;
-    }
-    if (length <= 3) {
+    if (length <= maxWidth) {
       return value;
     }
     if (maxWidth <= 3) {
