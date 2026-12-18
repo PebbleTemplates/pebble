@@ -46,6 +46,7 @@ public class PebbleView extends AbstractTemplateView {
       .getLogger(PebbleView.class.getName() + ".timer");
 
   private String characterEncoding = "UTF-8";
+  private boolean exposeBeans;
   private PebbleEngine pebbleEngine;
   private String templateName;
 
@@ -68,7 +69,9 @@ public class PebbleView extends AbstractTemplateView {
 
   private void addVariablesToModel(Map<String, Object> model, HttpServletRequest request,
       HttpServletResponse response) {
-    model.put(BEANS_VARIABLE_NAME, new Beans(this.getApplicationContext()));
+    if (this.exposeBeans) {
+      model.put(BEANS_VARIABLE_NAME, new Beans(this.getApplicationContext()));
+    }
     model.put(REQUEST_VARIABLE_NAME, request);
     model.put(RESPONSE_VARIABLE_NAME, response);
     model.put(SESSION_VARIABLE_NAME, request.getSession(false));
@@ -102,6 +105,10 @@ public class PebbleView extends AbstractTemplateView {
 
   public void setCharacterEncoding(String characterEncoding) {
     this.characterEncoding = characterEncoding;
+  }
+
+  public void setExposeBeans(boolean exposeBeans) {
+    this.exposeBeans = exposeBeans;
   }
 
   public void setPebbleEngine(PebbleEngine pebbleEngine) {

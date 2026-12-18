@@ -42,6 +42,7 @@ class PebbleServletWebConfiguration extends AbstractPebbleConfiguration {
       // classpathloader doesn't like leading slashes in paths
       pvr.setPrefix(this.stripLeadingSlash(properties.getPrefix()));
     }
+    pvr.setExposeBeans(properties.isExposeBeans());
 
     return pvr;
   }

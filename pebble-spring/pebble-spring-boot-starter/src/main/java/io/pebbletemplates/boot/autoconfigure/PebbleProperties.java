@@ -26,6 +26,7 @@ public class PebbleProperties {
     private boolean strictVariables;
     private boolean greedyMatchMethod;
     private String[] allowPackages;
+    private boolean exposeBeans;
 
     private final Servlet servlet = new Servlet(this::getCharset);
     private final Reactive reactive = new Reactive();
@@ -286,5 +287,13 @@ public class PebbleProperties {
 
     public void setAllowPackages(String[] allowPackages) {
         this.allowPackages = allowPackages;
+    }
+
+    public boolean isExposeBeans() {
+        return this.exposeBeans;
+    }
+
+    public void setExposeBeans(boolean exposeBeans) {
+        this.exposeBeans = exposeBeans;
     }
 }

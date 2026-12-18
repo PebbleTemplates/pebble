@@ -76,6 +76,7 @@ public class MVCConfig {
     viewResolver.setPrefix("io/pebbletemplates/spring/template/");
     viewResolver.setSuffix(".html");
     viewResolver.setContentType("text/html");
+    viewResolver.setExposeBeans(true);
     return viewResolver;
   }
 }

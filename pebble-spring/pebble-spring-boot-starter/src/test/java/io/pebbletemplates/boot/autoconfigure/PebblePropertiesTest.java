@@ -32,6 +32,7 @@ class PebblePropertiesTest {
     assertNull(properties.getViewNames());
     assertNull(properties.getRequestContextAttribute());
     assertNull(properties.getAllowPackages());
+    assertFalse(properties.isExposeBeans());
 
     properties.setPrefix("views/");
     properties.setSuffix(".html");
@@ -43,6 +44,7 @@ class PebblePropertiesTest {
     properties.setViewNames(new String[]{"home", "profile"});
     properties.setRequestContextAttribute("requestContext");
     properties.setAllowPackages(new String[]{"com.example"});
+    properties.setExposeBeans(true);
 
     assertEquals("views/", properties.getPrefix());
     assertEquals(".html", properties.getSuffix());
@@ -55,6 +57,7 @@ class PebblePropertiesTest {
     assertArrayEquals(new String[]{"home", "profile"}, properties.getViewNames());
     assertEquals("requestContext", properties.getRequestContextAttribute());
     assertArrayEquals(new String[]{"com.example"}, properties.getAllowPackages());
+    assertTrue(properties.isExposeBeans());
   }
 
   @Test
