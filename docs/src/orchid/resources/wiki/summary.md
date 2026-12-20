@@ -64,6 +64,7 @@
 - [range](function/range.md)
 
 ## Tests
+- [defined](test/defined.md)
 - [empty](test/empty.md)
 - [even](test/even.md)
 - [map](test/map.md)
