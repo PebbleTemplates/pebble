@@ -595,7 +595,7 @@ public final class LexerImpl implements Lexer {
     String verbatimText = this.source.substring(verbatimEndMatcher.start());
 
     // check if the verbatim start tag has a trailing whitespace trim
-    if (verbatimStartMatcher.group(0) != null) {
+    if (verbatimStartMatcher.start(1) != -1) {
       verbatimText = StringUtils.ltrim(verbatimText);
     }
 
