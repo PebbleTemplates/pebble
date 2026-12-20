@@ -206,6 +206,26 @@ class WhitespaceControlTest {
   }
 
   @Test
+  void testVerbatimPreservesIndentationAfterNewline() throws IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().build();
+    StringWriter writer = new StringWriter();
+
+    pebble.getLiteralTemplate("{% verbatim %}\n  {{ value }}{% endverbatim %}").evaluate(writer);
+
+    assertEquals("  {{ value }}", writer.toString());
+  }
+
+  @Test
+  void testVerbatimPreservesNewlineWhenTrimmingIsDisabled() throws IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().newLineTrimming(false).build();
+    StringWriter writer = new StringWriter();
+
+    pebble.getLiteralTemplate("{% verbatim %}\r\n\t{{ value }}{% endverbatim %}").evaluate(writer);
+
+    assertEquals("\r\n\t{{ value }}", writer.toString());
+  }
+
+  @Test
   void testLeadingWhitespaceTrimWithVerbatimTag() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(true).build();
