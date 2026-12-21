@@ -12,6 +12,7 @@ import io.pebbletemplates.pebble.extension.Test;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
+import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,10 @@ public class EmptyTest implements Test {
 
     if (!isEmpty && input instanceof Map) {
       isEmpty = ((Map<?, ?>) input).isEmpty();
+    }
+
+    if (!isEmpty && input.getClass().isArray()) {
+      isEmpty = Array.getLength(input) == 0;
     }
 
     return isEmpty;

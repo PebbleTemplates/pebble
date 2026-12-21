@@ -1,6 +1,6 @@
 ## `default`
 The `default` filter will render a default value if and only if the object being filtered is empty.
-A variable is empty if it is null, an empty string, an empty collection, or an empty map.
+A variable is empty if it is null, an empty string, an empty collection, an empty array, or an empty map.
 ```twig
 {{ user.phoneNumber | default("No phone number") }}
 ```
