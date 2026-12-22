@@ -37,7 +37,12 @@ public class AbbreviateFilter implements Filter {
       return null;
     }
     String value = (String) input;
-    long maxWidth = (Long) args.get("length");
+    Object lengthArg = args.get("length");
+    if (!(lengthArg instanceof Number)) {
+      throw new PebbleException(null, "Argument length of abbreviate filter must be a number. "
+          + "Actual value: " + lengthArg, lineNumber, self.getName());
+    }
+    long maxWidth = ((Number) lengthArg).longValue();
 
     if (maxWidth < 0) {
       throw new PebbleException(null,

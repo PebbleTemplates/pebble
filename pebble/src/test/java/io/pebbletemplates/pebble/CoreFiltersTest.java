@@ -582,6 +582,30 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testAbbreviateWithIntegerLength() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    PebbleTemplate template = pebble
+        .getTemplate("{{ text | abbreviate(width) }} {{ text | abbreviate('1234567' | length) }}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("text", "This is a test");
+    context.put("width", 10);
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("This is... This...", writer.toString());
+  }
+
+  @Test
+  void testAbbreviateWithNonNumericLength() {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    PebbleTemplate template = pebble.getTemplate("{{ 'hello world' | abbreviate('5') }}");
+    PebbleException exception = assertThrows(PebbleException.class,
+        () -> template.evaluate(new StringWriter()));
+    assertTrue(exception.getMessage().contains("must be a number"));
+  }
+
+  @Test
   void testCapitalize() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();
