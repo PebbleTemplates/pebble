@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.Writer;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,6 +25,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CoreTestsTest {
 
@@ -103,6 +105,45 @@ class CoreTestsTest {
     Writer writer = new StringWriter();
     template.evaluate(writer, context);
     assertEquals("yes", writer.toString());
+  }
+
+  @Test
+  void testEvenAndOddWithOtherIntegerTypes() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    String source = "{% if num is even %}even{% endif %}{% if num is odd %}odd{% endif %}";
+    PebbleTemplate template = pebble.getTemplate(source);
+
+    Object[][] cases = {
+        {(byte) 4, "even"},
+        {(byte) -3, "odd"},
+        {(short) 10, "even"},
+        {(short) 7, "odd"},
+        {new BigInteger("123456789012345678901234567890"), "even"},
+        {new BigInteger("-123456789012345678901234567891"), "odd"},
+    };
+    for (Object[] testCase : cases) {
+      Map<String, Object> context = new HashMap<>();
+      context.put("num", testCase[0]);
+      Writer writer = new StringWriter();
+      template.evaluate(writer, context);
+      assertEquals(testCase[1], writer.toString(), "for " + testCase[0].getClass().getName());
+    }
+  }
+
+  @Test
+  void testEvenWithNonIntegerThrowsPebbleException() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ num is even }}");
+
+    Map<String, Object> context = new HashMap<>();
+    context.put("num", 2.5);
+    PebbleException exception = assertThrows(PebbleException.class,
+        () -> template.evaluate(new StringWriter(), context));
+    assertTrue(exception.getMessage().contains("java.lang.Double"), exception.getMessage());
   }
 
   @Test

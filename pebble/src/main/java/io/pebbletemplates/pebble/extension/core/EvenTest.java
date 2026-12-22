@@ -13,6 +13,7 @@ import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
 
@@ -31,10 +32,14 @@ public class EvenTest implements Test {
           self.getName());
     }
 
-    if (input instanceof Integer) {
-      return ((Integer) input) % 2 == 0;
-    } else {
-      return ((Long) input) % 2 == 0;
+    if (input instanceof Long || input instanceof Integer || input instanceof Short
+        || input instanceof Byte) {
+      return ((Number) input).longValue() % 2 == 0;
+    } else if (input instanceof BigInteger) {
+      return !((BigInteger) input).testBit(0);
     }
+    throw new PebbleException(null,
+        "The \"even\" and \"odd\" tests require an integer, but got: " + input.getClass().getName(),
+        lineNumber, self.getName());
   }
 }
