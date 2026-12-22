@@ -191,6 +191,25 @@ class CoreTestsTest {
   }
 
   @Test
+  void testEmptyArray() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    String source = "{% if names is empty %}yes{% else %}no{% endif %}{% if ids is empty %}yes{% else %}no{% endif %}"
+        + "{% if filled is empty %}yes{% else %}no{% endif %}{% if zeros is empty %}yes{% else %}no{% endif %}";
+    PebbleTemplate template = pebble.getTemplate(source);
+    Map<String, Object> context = new HashMap<>();
+    context.put("names", new String[]{});
+    context.put("ids", new int[]{});
+    context.put("filled", new String[]{null});
+    context.put("zeros", new int[]{0});
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("yesyesnono", writer.toString());
+  }
+
+  @Test
   void testIterables() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();
