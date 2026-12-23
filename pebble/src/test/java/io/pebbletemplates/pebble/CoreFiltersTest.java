@@ -1591,6 +1591,56 @@ class CoreFiltersTest {
     assertEquals("I like foo and bar.", writer.toString());
   }
 
+  /**
+   * Tests {@link ReplaceFilter} if two characters can be swapped, for example to change the
+   * separators of a number.
+   */
+  @Test
+  void testReplaceFilterSwapsCharacters() throws PebbleException, IOException {
+    assertEquals("1.234,56", this.renderReplace(
+        "{{ price | replace({',': '.', '.': ','}) }}", "price", "1,234.56"));
+  }
+
+  /**
+   * Tests {@link ReplaceFilter} if a value that contains another placeholder is printed as it is.
+   */
+  @Test
+  void testReplaceFilterDoesNotSearchReplacedText() throws PebbleException, IOException {
+    String source = "{{ '%a% %b%' | replace({'%a%': value, '%b%': 'B'}) }} "
+        + "{{ '%a% %b%' | replace({'%a%': 'A', '%b%': value}) }}";
+    assertEquals("%b% B A %b%", this.renderReplace(source, "value", "%b%"));
+    assertEquals("%a% B A %a%", this.renderReplace(source, "value", "%a%"));
+  }
+
+  /**
+   * Tests {@link ReplaceFilter} if the longest placeholder wins when one starts with another.
+   */
+  @Test
+  void testReplaceFilterPrefersLongestPlaceholder() throws PebbleException, IOException {
+    assertEquals("Ann, Monday", this.renderReplace(
+        "{{ text | replace({':name': 'Ann', ':nameday': 'Monday'}) }}", "text",
+        ":name, :nameday"));
+    assertEquals("ten, one", this.renderReplace(
+        "{{ text | replace({'$1': 'one', '$10': 'ten'}) }}", "text", "$10, $1"));
+  }
+
+  /**
+   * Tests {@link ReplaceFilter} if an empty placeholder is ignored.
+   */
+  @Test
+  void testReplaceFilterIgnoresEmptyPlaceholder() throws PebbleException, IOException {
+    assertEquals("bbc", this.renderReplace(
+        "{{ text | replace({'': '-', 'a': 'b'}) }}", "text", "abc"));
+  }
+
+  private String renderReplace(String source, String name, String value)
+      throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+    Writer writer = new StringWriter();
+    pebble.getTemplate(source).evaluate(writer, Collections.singletonMap(name, value));
+    return writer.toString();
+  }
+
   @Test
   void shouldReplaceSingleBackslashInString() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
