@@ -752,6 +752,40 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testRsortAndReverseFiltersFromArray() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+
+    PebbleTemplate template = pebble.getTemplate(
+        "{{ 'b,a,c' | split(',') | rsort | join(',') }} "
+            + "{{ 'b,a,c' | split(',') | reverse | join(',') }} "
+            + "{{ words | rsort | join(',') }} {{ words | reverse | join(',') }} "
+            + "{{ words | join(',') }} {{ numbers | reverse | join(',') }}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("words", new String[]{"zebra", "apple", "cat"});
+    context.put("numbers", new int[]{3, 1, 2});
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("c,b,a c,a,b zebra,cat,apple cat,apple,zebra zebra,apple,cat 2,1,3",
+        writer.toString());
+  }
+
+  @Test
+  void testRsortAndReverseFiltersWithUnsupportedInput() throws PebbleException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+
+    for (String filter : new String[]{"rsort", "reverse"}) {
+      PebbleTemplate template = pebble.getTemplate("{{ 5 | " + filter + " }}");
+      PebbleException exception = assertThrows(PebbleException.class,
+          () -> template.evaluate(new StringWriter()));
+      assertEquals("Unsupported input type for " + filter + " filter",
+          exception.getPebbleMessage());
+      assertEquals("{{ 5 | " + filter + " }}", exception.getFileName());
+      assertEquals(Integer.valueOf(1), exception.getLineNumber());
+    }
+  }
+
+  @Test
   void testSortingFiltersWithUnmodifiableList() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();

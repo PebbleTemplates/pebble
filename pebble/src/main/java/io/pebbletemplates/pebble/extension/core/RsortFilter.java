@@ -8,11 +8,13 @@
  */
 package io.pebbletemplates.pebble.extension.core;
 
+import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.extension.Filter;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +38,15 @@ public class RsortFilter implements Filter {
     if (input == null) {
       return null;
     }
-    List<Comparable> collection = new ArrayList<>((List<Comparable>) input);
+    List<Comparable> collection;
+    if (input instanceof List) {
+      collection = new ArrayList<>((List<Comparable>) input);
+    } else if (input instanceof Comparable[]) {
+      collection = new ArrayList<>(Arrays.asList((Comparable[]) input));
+    } else {
+      throw new PebbleException(null, "Unsupported input type for rsort filter", lineNumber,
+          self.getName());
+    }
     collection.sort(Collections.reverseOrder());
     return collection;
   }
