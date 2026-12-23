@@ -115,6 +115,45 @@ class EscaperExtensionTest {
   }
 
   @Test
+  void testAutoescapeFilterTagBodyWithRaw() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    PebbleTemplate template = pebble.getTemplate(
+        "{% filter upper | raw %}<b>{{ text }}</b>{% endfilter %}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("text", "<script>alert(1)</script>");
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("<B>&LT;SCRIPT&GT;ALERT(1)&LT;/SCRIPT&GT;</B>", writer.toString());
+  }
+
+  @Test
+  void testAutoescapeFilterTagBodyWithRawAndAutoescapeTag() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    PebbleTemplate template = pebble.getTemplate(
+        "{% filter trim | raw %}<p>{% autoescape 'html' %}{{ text }}{% endautoescape %}</p>"
+            + "{% endfilter %}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("text", "<script>alert(1)</script>");
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>", writer.toString());
+  }
+
+  @Test
+  void testAutoescapeFilterTagBodyWithoutRawUnchanged() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    PebbleTemplate template = pebble.getTemplate("{% filter upper %}<b>{{ text }}</b>{% endfilter %}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("text", "a&b");
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("&lt;B&gt;A&amp;B&lt;/B&gt;", writer.toString());
+  }
+
+  @Test
   void testAutoescapeCacheTag() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();

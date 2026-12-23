@@ -20,6 +20,7 @@ import io.pebbletemplates.pebble.node.expression.FilterExpression;
 import io.pebbletemplates.pebble.node.expression.FilterInvocationExpression;
 import io.pebbletemplates.pebble.node.expression.LiteralStringExpression;
 import io.pebbletemplates.pebble.node.expression.ParentFunctionExpression;
+import io.pebbletemplates.pebble.node.expression.RenderableNodeExpression;
 import io.pebbletemplates.pebble.node.expression.TernaryExpression;
 import io.pebbletemplates.pebble.template.PebbleTemplateImpl;
 
@@ -41,6 +42,13 @@ public class EscaperNodeVisitor extends AbstractNodeVisitor {
   @Override
   public void visit(PrintNode node) {
     Expression<?> expression = node.getExpression();
+
+    // The raw filter disables escaping of the complete filter result, so visit the body to
+    // autoescape its print tags individually while preserving the body's literal markup.
+    RenderableNodeExpression filterTagBody = this.filterTagBody(expression);
+    if (filterTagBody != null && this.endsWithRaw(expression)) {
+      filterTagBody.getNode().accept(this);
+    }
 
     if (expression instanceof TernaryExpression) {
       TernaryExpression ternary = (TernaryExpression) expression;
@@ -136,6 +144,23 @@ public class EscaperNodeVisitor extends AbstractNodeVisitor {
     ConcatenateExpression cexpr = (ConcatenateExpression) expr;
     return cexpr.getLeftExpression() instanceof LiteralStringExpression
         && cexpr.getRightExpression() instanceof LiteralStringExpression;
+  }
+
+  private RenderableNodeExpression filterTagBody(Expression<?> expression) {
+    Expression<?> current = expression;
+    while (current instanceof FilterExpression) {
+      current = ((FilterExpression) current).getLeftExpression();
+    }
+    return current instanceof RenderableNodeExpression ? (RenderableNodeExpression) current : null;
+  }
+
+  private boolean endsWithRaw(Expression<?> expression) {
+    if (!(expression instanceof FilterExpression)) {
+      return false;
+    }
+    Expression<?> invocation = ((FilterExpression) expression).getRightExpression();
+    return invocation instanceof FilterInvocationExpression
+        && "raw".equals(((FilterInvocationExpression) invocation).getFilterName());
   }
 
   public void pushAutoEscapeState(boolean auto) {
