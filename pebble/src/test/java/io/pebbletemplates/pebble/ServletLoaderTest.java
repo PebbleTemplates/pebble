@@ -37,6 +37,18 @@ class ServletLoaderTest {
         (jakarta.servlet.ServletContext) servletContext(jakarta.servlet.ServletContext.class)));
   }
 
+  @Test
+  void legacyServletLoaderRejectsParentSegments() {
+    assertLoaderRejectsParentSegments(new ServletLoader(
+        (javax.servlet.ServletContext) servletContext(javax.servlet.ServletContext.class)));
+  }
+
+  @Test
+  void jakartaServletLoaderRejectsParentSegments() {
+    assertLoaderRejectsParentSegments(new Servlet5Loader(
+        (jakarta.servlet.ServletContext) servletContext(jakarta.servlet.ServletContext.class)));
+  }
+
   private void assertLoaderBehavior(Loader<String> loader) throws Exception {
     loader.setPrefix("/templates");
     loader.setSuffix(".peb");
@@ -47,6 +59,20 @@ class ServletLoaderTest {
 
     assertThrows(LoaderException.class, () -> loader.getReader("missing"));
     assertFalse(loader.resourceExists("missing"));
+  }
+
+  private void assertLoaderRejectsParentSegments(Loader<String> loader) {
+    loader.setPrefix("/WEB-INF/templates");
+
+    for (String templateName : new String[]{"../secret.properties", "..\\secret.properties"}) {
+      LoaderException readerException =
+          assertThrows(LoaderException.class, () -> loader.getReader(templateName));
+      assertTrue(readerException.getMessage().contains("must not contain '..' segments"));
+
+      LoaderException resourceException =
+          assertThrows(LoaderException.class, () -> loader.resourceExists(templateName));
+      assertTrue(resourceException.getMessage().contains("must not contain '..' segments"));
+    }
   }
 
   private static Object servletContext(Class<?> servletContextType) {

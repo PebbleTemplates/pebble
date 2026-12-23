@@ -62,6 +62,13 @@ public abstract class AbstractServletLoader implements Loader<String> {
   }
 
   private String getLocation(String templateName) {
+    for (String segment : templateName.split("[/\\\\]")) {
+      if (segment.equals("..")) {
+        throw new LoaderException(null,
+            "templateName '" + templateName + "' must not contain '..' segments");
+      }
+    }
+
     // Add the prefix and make sure that it ends with a separator character
     StringBuilder path = new StringBuilder(128);
     if (this.getPrefix() != null) {
