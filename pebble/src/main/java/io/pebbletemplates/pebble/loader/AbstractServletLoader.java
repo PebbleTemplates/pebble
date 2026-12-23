@@ -62,12 +62,7 @@ public abstract class AbstractServletLoader implements Loader<String> {
   }
 
   private String getLocation(String templateName) {
-    for (String segment : templateName.split("[/\\\\]")) {
-      if (segment.equals("..")) {
-        throw new LoaderException(null,
-            "templateName '" + templateName + "' must not contain '..' segments");
-      }
-    }
+    this.ensureWithinPrefix(templateName);
 
     // Add the prefix and make sure that it ends with a separator character
     StringBuilder path = new StringBuilder(128);
@@ -86,6 +81,28 @@ public abstract class AbstractServletLoader implements Loader<String> {
       path.append(this.getSuffix());
     }
     return path.toString();
+  }
+
+  private void ensureWithinPrefix(String templateName) {
+    String fileName = templateName + (this.getSuffix() == null ? "" : this.getSuffix());
+    // Some servlet containers decode resource paths, so encoded traversal must not reach them.
+    if (fileName.indexOf('%') >= 0) {
+      throw new LoaderException(null,
+          "templateName '" + templateName + "' must not contain '%'");
+    }
+
+    int depth = 0;
+    for (String segment : PathUtils.PATH_SEPARATOR_REGEX.split(fileName)) {
+      if (segment.equals("..")) {
+        depth--;
+      } else if (!segment.isEmpty() && !segment.equals(".")) {
+        depth++;
+      }
+      if (depth < 0) {
+        throw new LoaderException(null,
+            "templateName '" + templateName + "' is outside the configured prefix");
+      }
+    }
   }
 
   public String getSuffix() {

@@ -11,7 +11,7 @@ For more information please visit the [website](https://pebbletemplates.io).
 Run the Maven test suite and generate JaCoCo reports with:
 
 ```shell
-mvn verifyw
+mvn verify
 ```
 
 The HTML reports are generated at `pebble/target/site/jacoco/index.html` and under each
