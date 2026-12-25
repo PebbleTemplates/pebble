@@ -44,7 +44,7 @@ import io.pebbletemplates.pebble.node.expression.UnaryExpression;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -656,7 +656,7 @@ public class ExpressionParser {
     }
 
     // there's at least one expression in the map
-    Map<Expression<?>, Expression<?>> elements = new HashMap<>();
+    Map<Expression<?>, Expression<?>> elements = new LinkedHashMap<>();
     while (true) {
       // key : value
       Expression<?> keyExpr = this.parseExpression();
