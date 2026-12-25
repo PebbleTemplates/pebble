@@ -19,7 +19,7 @@ While inside of the loop, Pebble provides a couple of special variables to help 
 	{{ loop.index }} - {{ user.id }}
 {% endfor %}
 ```
-The `for` tag also provides a convenient way to check if the iterable object is empty with the included `else` tag.
+The `for` tag also provides a convenient way to check if the iterable object is empty or null with the included `else` tag.
 ```twig
 {% for user in users %}
 	{{ loop.index }} - {{ user.id }}
