@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.Writer;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.ZoneId;
 import java.util.*;
 
@@ -966,6 +968,24 @@ class GetAttributeTest {
       Writer writer = new StringWriter();
       template.evaluate(writer, context);
     });
+  }
+
+  @Test
+  void testBigDecimalMethodWithIntegralArguments() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(true).build();
+
+    PebbleTemplate template = pebble.getTemplate(
+        "{{ price.multiply(2) }} {{ total.add(id) }} {{ total.add(big) }}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("price", new BigDecimal("19.99"));
+    context.put("total", BigDecimal.ONE);
+    context.put("id", 9007199254740993L);
+    context.put("big", new BigInteger("12345678901234567890123"));
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("39.98 9007199254740994 12345678901234567890124", writer.toString());
   }
 
   @Test
