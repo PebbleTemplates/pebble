@@ -1725,6 +1725,17 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testMergeKeepsTheOrderOfMapEntries() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+    PebbleTemplate template = pebble.getTemplate(
+        "{% for e in {'z':1,'b':2}|merge({'y':3,'z':4})|merge(['a']) %}{{ e.key }}{{ e.value }} {% endfor %}");
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer);
+    assertEquals("z4 b2 y3 aa ", writer.toString());
+  }
+
+  @Test
   void testMergeMapWithStringAndFail() throws PebbleException, IOException {
     assertThrows(UnsupportedOperationException.class, () -> {
       PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())

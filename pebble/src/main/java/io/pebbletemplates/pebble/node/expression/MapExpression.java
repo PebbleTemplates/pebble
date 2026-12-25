@@ -13,7 +13,7 @@ import io.pebbletemplates.pebble.template.EvaluationContextImpl;
 import io.pebbletemplates.pebble.template.PebbleTemplateImpl;
 
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 
@@ -44,7 +44,7 @@ public class MapExpression implements Expression<Map<?, ?>> {
 
   @Override
   public Map<?, ?> evaluate(PebbleTemplateImpl self, EvaluationContextImpl context) {
-    Map<Object, Object> returnEntries = new HashMap<>(
+    Map<Object, Object> returnEntries = new LinkedHashMap<>(
         Long.valueOf(Math.round(Math.ceil(this.entries.size() / 0.75)))
             .intValue());
     for (Entry<Expression<?>, Expression<?>> entry: this.entries.entrySet()) {

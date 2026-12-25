@@ -438,7 +438,7 @@ class MapSyntaxTest {
 
     Writer writer = new StringWriter();
     template.evaluate(writer, new HashMap<>());
-    assertEquals("{{3=3}=3, 1={}, 2={1=1}, 4={4={4=4}}}", writer.toString());
+    assertEquals("{1={}, 2={1=1}, {3=3}=3, 4={4={4=4}}}", writer.toString());
   }
 
   @Test
@@ -452,6 +452,32 @@ class MapSyntaxTest {
     Writer writer = new StringWriter();
     template.evaluate(writer, new HashMap<>());
     assertEquals("{array=[]}", writer.toString());
+  }
+
+  @Test
+  void testMapKeepsTheOrderOfItsEntries() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+
+    String source = "{% for e in {'z':1,'b':2,'y':3,'a':4} %}{{ e.key }}{{ e.value }} {% endfor %}";
+    PebbleTemplate template = pebble.getTemplate(source);
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer);
+    assertEquals("z1 b2 y3 a4 ", writer.toString());
+  }
+
+  @Test
+  void testLastValueWinsForADuplicateKey() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+
+    for (int i = 0; i < 50; i++) {
+      // a new template each time, because the order used to depend on the identity of the parsed nodes
+      PebbleTemplate template = pebble.getTemplate("{{ {'a':1,'a':2,'a':3} }}" + i);
+
+      Writer writer = new StringWriter();
+      template.evaluate(writer);
+      assertEquals("{a=3}" + i, writer.toString());
+    }
   }
 
   // brace syntax regression tests
