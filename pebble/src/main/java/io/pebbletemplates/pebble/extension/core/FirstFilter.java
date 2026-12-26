@@ -39,7 +39,14 @@ public class FirstFilter implements Filter {
 
     if (input instanceof String) {
       String inputString = (String) input;
-      return inputString.isEmpty() ? null : inputString.charAt(0);
+      if (inputString.isEmpty()) {
+        return null;
+      }
+      int codePoint = inputString.codePointAt(0);
+      if (Character.isSupplementaryCodePoint(codePoint)) {
+        return inputString.substring(0, 2);
+      }
+      return (char) codePoint;
     }
 
     if (input.getClass().isArray()) {
