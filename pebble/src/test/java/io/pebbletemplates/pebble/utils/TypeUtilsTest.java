@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Date;
+import java.util.concurrent.atomic.DoubleAdder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -39,6 +40,28 @@ class TypeUtilsTest {
     assertEquals(BigDecimal.valueOf(12.5d),
         TypeUtils.compatibleCast(12.5d, BigDecimal.class));
     assertEquals(new Date(12), TypeUtils.compatibleCast(12L, Date.class));
+  }
+
+  @Test
+  void convertsIntegralNumbersToBigDecimalExactly() {
+    BigDecimal twelve = new BigDecimal("12");
+    assertEquals(twelve, TypeUtils.compatibleCast(12L, BigDecimal.class));
+    assertEquals(twelve, TypeUtils.compatibleCast(12, BigDecimal.class));
+    assertEquals(twelve, TypeUtils.compatibleCast((short) 12, BigDecimal.class));
+    assertEquals(twelve, TypeUtils.compatibleCast((byte) 12, BigDecimal.class));
+    assertEquals(new BigDecimal("9007199254740993"),
+        TypeUtils.compatibleCast(9007199254740993L, BigDecimal.class));
+    assertEquals(new BigDecimal("12345678901234567890123"),
+        TypeUtils.compatibleCast(new BigInteger("12345678901234567890123"), BigDecimal.class));
+  }
+
+  @Test
+  void keepsFractionWhenConvertingOtherNumbersToBigDecimal() {
+    DoubleAdder adder = new DoubleAdder();
+    adder.add(1.5d);
+
+    assertEquals(new BigDecimal("12.5"), TypeUtils.compatibleCast(12.5d, BigDecimal.class));
+    assertEquals(new BigDecimal("1.5"), TypeUtils.compatibleCast(adder, BigDecimal.class));
   }
 
   @Test
