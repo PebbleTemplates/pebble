@@ -74,6 +74,10 @@ public class OperatorUtils {
       return compareEnum((Enum<?>) op1, (String) op2);
     } else if (op2 instanceof Enum<?> && op1 instanceof String) {
       return compareEnum((Enum<?>) op2, (String) op1);
+    } else if ((op1 instanceof Character && op2 instanceof String)
+        || (op1 instanceof String && op2 instanceof Character)) {
+      // templates have no char literal
+      return op1.toString().equals(op2.toString());
     } else {
       return ((op1 == op2) || ((op1 != null) && op1.equals(op2)));
     }
