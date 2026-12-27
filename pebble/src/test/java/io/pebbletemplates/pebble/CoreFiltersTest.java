@@ -1399,6 +1399,23 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testSliceWithEqualFromAndToIndex() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+
+    PebbleTemplate template = pebble.getTemplate(
+        "[{{ name | slice(2, 2) }}][{{ name | slice(4, 4) }}]"
+            + "[{{ names | slice(1, 1) | length }}]");
+
+    Map<String, Object> context = new HashMap<>();
+    context.put("name", "Alex");
+    context.put("names", Arrays.asList("Alex", "Bob"));
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("[][][0]", writer.toString());
+  }
+
+  @Test
   void testSliceWithList() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();

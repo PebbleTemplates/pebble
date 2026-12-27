@@ -85,8 +85,8 @@ public class SliceFilter implements Filter {
       if (to > length) {
         throw new PebbleException(null, "toIndex must be smaller than input size: " + length,
             lineNumber, self.getName());
-      } else if (from >= to) {
-        throw new PebbleException(null, "toIndex must be greater than fromIndex", lineNumber,
+      } else if (from > to) {
+        throw new PebbleException(null, "toIndex must not be smaller than fromIndex", lineNumber,
             self.getName());
       }
     } else {
