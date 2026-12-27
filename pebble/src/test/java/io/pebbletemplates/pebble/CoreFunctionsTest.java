@@ -273,6 +273,17 @@ class CoreFunctionsTest {
     pebble.getTemplate("{{ range(0, end, step) }}").evaluate(writer, context);
     assertEquals("[0, " + Long.MAX_VALUE + "]", writer.toString());
 
+    context.put("end", Long.MIN_VALUE);
+    context.put("step", Long.MIN_VALUE);
+    writer = new StringWriter();
+    pebble.getTemplate("{{ range(0, end, step) }}").evaluate(writer, context);
+    assertEquals("[0, " + Long.MIN_VALUE + "]", writer.toString());
+
+    context.put("step", -(1L << 32));
+    writer = new StringWriter();
+    pebble.getTemplate("{{ range('z', 'a', step) }}").evaluate(writer, context);
+    assertEquals("[z]", writer.toString());
+
     context.put("step", 1L << 32);
     writer = new StringWriter();
     pebble.getTemplate("{{ range('a', 'z', step) }}").evaluate(writer, context);
