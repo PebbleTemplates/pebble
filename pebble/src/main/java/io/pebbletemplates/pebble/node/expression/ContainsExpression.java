@@ -9,6 +9,7 @@
 package io.pebbletemplates.pebble.node.expression;
 
 import io.pebbletemplates.pebble.error.PebbleException;
+import io.pebbletemplates.pebble.extension.escaper.SafeString;
 import io.pebbletemplates.pebble.template.EvaluationContextImpl;
 import io.pebbletemplates.pebble.template.PebbleTemplateImpl;
 
@@ -26,6 +27,13 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
       return false;
     }
     Object rightValue = this.getRightExpression().evaluate(self, context);
+
+    if (leftValue instanceof SafeString) {
+      leftValue = leftValue.toString();
+    }
+    if (rightValue instanceof SafeString) {
+      rightValue = rightValue.toString();
+    }
 
     if (leftValue instanceof Collection) {
       if (rightValue instanceof Collection) {

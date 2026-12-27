@@ -198,4 +198,19 @@ class MacroTest {
     template.evaluate(writer);
     assertEquals("barfoo", writer.toString());
   }
+
+  @Test
+  void testMacroResultInTestsAndComparisons() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+    String templateContent = "{% macro echo(x) %}{{ x }}{% endmacro %}"
+        + "{% set nothing = echo('') %}{% set some = echo('abc') %}"
+        + "{{ nothing is empty }} {{ some is empty }} {{ some is not empty }} "
+        + "{{ some == 'abc' }} {{ 'abc' == some }} {{ some != 'abc' }} "
+        + "{{ some contains 'b' }} {{ 'xabcx' contains some }} {{ ['abc'] contains some }}";
+    PebbleTemplate template = pebble.getTemplate(templateContent);
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer);
+    assertEquals("true false true true true false true true true", writer.toString());
+  }
 }
