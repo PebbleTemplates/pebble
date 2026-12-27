@@ -91,6 +91,9 @@ public class ForNode extends AbstractRenderableNode {
     Iterable<?> iterable;
 
     if (iterableEvaluation == null) {
+      if (this.elseBody != null) {
+        this.elseBody.render(self, writer, context);
+      }
       return;
     }
 

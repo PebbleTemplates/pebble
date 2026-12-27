@@ -53,7 +53,7 @@ public class TypeUtils {
         return (T) BigInteger.valueOf(number.longValue());
       }
       if (type == BigDecimal.class) {
-        return (T) BigDecimal.valueOf(number.doubleValue());
+        return (T) toBigDecimal(number);
       }
       if (type == Date.class) {
         return (T) new Date(number.longValue());
@@ -70,6 +70,22 @@ public class TypeUtils {
       }
     }
     return (T) value;
+  }
+
+  /**
+   * Converts a Number to a BigDecimal. Integral values are converted exactly,
+   * because going through double adds a fraction digit and loses precision
+   * above 2^53.
+   */
+  private static BigDecimal toBigDecimal(Number number) {
+    if (number instanceof BigInteger) {
+      return new BigDecimal((BigInteger) number);
+    }
+    if (number instanceof Long || number instanceof Integer
+        || number instanceof Short || number instanceof Byte) {
+      return BigDecimal.valueOf(number.longValue());
+    }
+    return BigDecimal.valueOf(number.doubleValue());
   }
 
   /**
