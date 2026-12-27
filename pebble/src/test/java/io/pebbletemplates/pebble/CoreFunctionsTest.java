@@ -262,6 +262,24 @@ class CoreFunctionsTest {
   }
 
   @Test
+  void testRangeFunctionOverflowDoesNotLoop() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    Map<String, Object> context = new HashMap<>();
+    context.put("end", Long.MAX_VALUE);
+    context.put("step", Long.MAX_VALUE);
+    Writer writer = new StringWriter();
+    pebble.getTemplate("{{ range(0, end, step) }}").evaluate(writer, context);
+    assertEquals("[0, " + Long.MAX_VALUE + "]", writer.toString());
+
+    context.put("step", 1L << 32);
+    writer = new StringWriter();
+    pebble.getTemplate("{{ range('a', 'z', step) }}").evaluate(writer, context);
+    assertEquals("[a]", writer.toString());
+  }
+
+  @Test
   void testRangeFunctionDoubleVariable() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();
