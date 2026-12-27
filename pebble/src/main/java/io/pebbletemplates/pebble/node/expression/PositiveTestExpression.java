@@ -12,6 +12,7 @@ import io.pebbletemplates.pebble.error.AttributeNotFoundException;
 import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.extension.Test;
 import io.pebbletemplates.pebble.extension.core.DefinedTest;
+import io.pebbletemplates.pebble.extension.escaper.SafeString;
 import io.pebbletemplates.pebble.node.ArgumentsNode;
 import io.pebbletemplates.pebble.node.TestInvocationExpression;
 import io.pebbletemplates.pebble.template.EvaluationContextImpl;
@@ -48,19 +49,22 @@ public class PositiveTestExpression extends BinaryExpression<Object> {
     // is not set, because this method should exactly test this. Hence a
     // generic solution to allow other tests to reuse this feature make no
     // sense.
+    Object input;
     if (test instanceof DefinedTest) {
-      Object input = null;
       try {
         input = this.getLeftExpression().evaluate(self, context);
       } catch (AttributeNotFoundException e) {
         input = null;
       }
-      return test.apply(input, namedArguments, self, context, this.getLineNumber());
     } else {
-      return test
-          .apply(this.getLeftExpression().evaluate(self, context), namedArguments, self, context,
-              this.getLineNumber());
+      input = this.getLeftExpression().evaluate(self, context);
     }
 
+    // The same as for filters, tests work with the plain string
+    if (input instanceof SafeString) {
+      input = input.toString();
+    }
+
+    return test.apply(input, namedArguments, self, context, this.getLineNumber());
   }
 }

@@ -68,6 +68,12 @@ public class OperatorUtils {
   }
 
   public static boolean equals(Object op1, Object op2) {
+    if (op1 instanceof SafeString) {
+      op1 = op1.toString();
+    }
+    if (op2 instanceof SafeString) {
+      op2 = op2.toString();
+    }
     if (op1 instanceof Number && op2 instanceof Number) {
       return wideningConversionBinaryComparison(op1, op2, Comparison.EQUALS);
     } else if (op1 instanceof Enum<?> && op2 instanceof String) {
