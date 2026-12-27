@@ -1270,25 +1270,58 @@ class LogicTest {
   }
 
   @Test
-  void containsReturnsFalseWhenPrimitiveArrayElementTypesDoNotMatch()
-      throws PebbleException, IOException {
+  void containsMatchesEqualNumbersAcrossTypes() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();
     PebbleTemplate template = pebble.getTemplate("{{ values contains value }}");
     Map<String, Object> context = new HashMap<>();
 
-    Object[][] cases = {
-        {new boolean[]{true}, "true"},
+    // Collections, sorted sets, maps, and primitive/object arrays
+    context.put("values", Arrays.asList(1, 2, 3));
+    context.put("value", 2L);
+    assertEquals("true", this.evaluate(template, context));
+    context.put("value", Arrays.asList(1L, 3L));
+    assertEquals("true", this.evaluate(template, context));
+    context.put("value", Arrays.asList(1L, 4L));
+    assertEquals("false", this.evaluate(template, context));
+
+    context.put("values", new java.util.TreeSet<>(Arrays.asList(1, 2, 3)));
+    context.put("value", 2L);
+    assertEquals("true", this.evaluate(template, context));
+
+    Map<Integer, String> intMap = new HashMap<>();
+    intMap.put(1, "one");
+    context.put("values", intMap);
+    context.put("value", 1L);
+    assertEquals("true", this.evaluate(template, context));
+
+    java.util.TreeMap<Integer, String> sortedMap = new java.util.TreeMap<>();
+    sortedMap.put(1, "one");
+    context.put("values", sortedMap);
+    context.put("value", 1L);
+    assertEquals("true", this.evaluate(template, context));
+
+    Object[][] matchingCases = {
         {new byte[]{1}, 1},
-        {new char[]{'a'}, "a"},
         {new double[]{1.0}, 1},
         {new float[]{1.0f}, 1.0d},
         {new int[]{1}, 1L},
         {new long[]{1L}, 1},
-        {new short[]{1}, 1}
+        {new short[]{1}, 1},
+        {new Object[]{1, 2}, 2L}
     };
+    for (Object[] testCase : matchingCases) {
+      context.put("values", testCase[0]);
+      context.put("value", testCase[1]);
+      assertEquals("true", this.evaluate(template, context));
+    }
 
-    for (Object[] testCase : cases) {
+    Object[][] nonMatchingCases = {
+        {new boolean[]{true}, "true"},
+        {new char[]{'a'}, "a"},
+        {new int[]{1}, "1"}
+    };
+    for (Object[] testCase : nonMatchingCases) {
       context.put("values", testCase[0]);
       context.put("value", testCase[1]);
       assertEquals("false", this.evaluate(template, context));

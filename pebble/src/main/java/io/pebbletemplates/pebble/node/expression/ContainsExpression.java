@@ -11,6 +11,7 @@ package io.pebbletemplates.pebble.node.expression;
 import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.template.EvaluationContextImpl;
 import io.pebbletemplates.pebble.template.PebbleTemplateImpl;
+import io.pebbletemplates.pebble.utils.OperatorUtils;
 
 import java.util.Collection;
 import java.util.Map;
@@ -29,12 +30,12 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
 
     if (leftValue instanceof Collection) {
       if (rightValue instanceof Collection) {
-        return ((Collection) leftValue).containsAll((Collection) rightValue);
+        return collectionContainsAll((Collection) leftValue, (Collection) rightValue);
       } else {
-        return ((Collection) leftValue).contains(rightValue);
+        return collectionContains((Collection) leftValue, rightValue);
       }
     } else if (leftValue instanceof Map) {
-      return ((Map) leftValue).containsKey(rightValue);
+      return mapContainsKey((Map) leftValue, rightValue);
     } else if (leftValue.getClass().isArray()) {
       return arrayContains(leftValue, rightValue);
     } else if (leftValue instanceof String) {
@@ -44,6 +45,51 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
           "Contains operator can only be used on Collections, Maps and arrays. Actual type was: "
               + leftValue.getClass().getName(), this.getLineNumber(), self.getName());
     }
+  }
+
+  private static boolean collectionContainsAll(Collection<?> collection, Collection<?> values) {
+    for (Object value : values) {
+      if (!collectionContains(collection, value)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static boolean collectionContains(Collection<?> collection, Object value) {
+    try {
+      if (collection.contains(value)) {
+        return true;
+      }
+    } catch (ClassCastException | NullPointerException e) {
+      // Sorted collections (e.g. TreeSet<Integer>) throw when comparing another Number type.
+    }
+    if (value instanceof Number) {
+      for (Object element : collection) {
+        if (element instanceof Number && OperatorUtils.equals(element, value)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static boolean mapContainsKey(Map<?, ?> map, Object key) {
+    try {
+      if (map.containsKey(key)) {
+        return true;
+      }
+    } catch (ClassCastException | NullPointerException e) {
+      // Sorted maps (e.g. TreeMap<Integer, ?>) throw when comparing another Number type.
+    }
+    if (key instanceof Number) {
+      for (Object existingKey : map.keySet()) {
+        if (existingKey instanceof Number && OperatorUtils.equals(existingKey, key)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   // FIXME is this right? does it make sense to support?
@@ -71,7 +117,7 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
 
   private static boolean containsObject(Object[] array, Object value) {
     for (Object o : array) {
-      if (value == o || (value != null && value.equals(o))) {
+      if (OperatorUtils.equals(o, value)) {
         return true;
       }
     }
@@ -91,11 +137,11 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
   }
 
   private static boolean containsByte(byte[] array, Object value) {
-    if (!(value instanceof Byte)) {
+    if (!(value instanceof Number)) {
       return false;
     }
     for (byte b : array) {
-      if (b == (Byte) value) {
+      if (OperatorUtils.equals(b, value)) {
         return true;
       }
     }
@@ -115,11 +161,11 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
   }
 
   private static boolean containsDouble(double[] array, Object value) {
-    if (!(value instanceof Double)) {
+    if (!(value instanceof Number)) {
       return false;
     }
     for (double d : array) {
-      if (d == (Double) value) {
+      if (OperatorUtils.equals(d, value)) {
         return true;
       }
     }
@@ -127,11 +173,11 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
   }
 
   private static boolean containsFloat(float[] array, Object value) {
-    if (!(value instanceof Float)) {
+    if (!(value instanceof Number)) {
       return false;
     }
     for (float f : array) {
-      if (f == (Float) value) {
+      if (OperatorUtils.equals(f, value)) {
         return true;
       }
     }
@@ -139,11 +185,11 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
   }
 
   private static boolean containsInt(int[] array, Object value) {
-    if (!(value instanceof Integer)) {
+    if (!(value instanceof Number)) {
       return false;
     }
     for (int i : array) {
-      if (i == (Integer) value) {
+      if (OperatorUtils.equals(i, value)) {
         return true;
       }
     }
@@ -151,11 +197,11 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
   }
 
   private static boolean containsLong(long[] array, Object value) {
-    if (!(value instanceof Long)) {
+    if (!(value instanceof Number)) {
       return false;
     }
     for (long l : array) {
-      if (l == (Long) value) {
+      if (OperatorUtils.equals(l, value)) {
         return true;
       }
     }
@@ -163,11 +209,11 @@ public class ContainsExpression extends BinaryExpression<Boolean> {
   }
 
   private static boolean containsShort(short[] array, Object value) {
-    if (!(value instanceof Short)) {
+    if (!(value instanceof Number)) {
       return false;
     }
     for (short s : array) {
-      if (s == (Short) value) {
+      if (OperatorUtils.equals(s, value)) {
         return true;
       }
     }
