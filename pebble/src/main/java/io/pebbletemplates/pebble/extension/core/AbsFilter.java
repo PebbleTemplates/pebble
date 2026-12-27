@@ -35,7 +35,8 @@ public class AbsFilter implements Filter {
     }
 
     if (input instanceof Integer) {
-      return Math.abs((Integer) input);
+      int value = (Integer) input;
+      return value == Integer.MIN_VALUE ? -((long) value) : Math.abs(value);
     } else if (input instanceof Byte) {
       return Math.abs((Byte) input);
     } else if (input instanceof Short) {
@@ -43,7 +44,8 @@ public class AbsFilter implements Filter {
     } else if (input instanceof Float) {
       return Math.abs((Float) input);
     } else if (input instanceof Long) {
-      return Math.abs((Long) input);
+      long value = (Long) input;
+      return value == Long.MIN_VALUE ? BigInteger.valueOf(value).abs() : Math.abs(value);
     } else if (input instanceof Double) {
       return Math.abs((Double) input);
     } else if (input instanceof BigDecimal) {
