@@ -14,6 +14,8 @@ import io.pebbletemplates.pebble.extension.core.*;
 import io.pebbletemplates.pebble.loader.StringLoader;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.io.StringWriter;
@@ -549,6 +551,29 @@ class CoreFiltersTest {
     Writer writer = new StringWriter();
     template.evaluate(writer, context);
     assertEquals("12", writer.toString());
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "A\uD83D\uDE00BCDE, 5, A...",
+      "A\uD83D\uDE00BCDE, 2, A",
+      "A\uD83D\uDE00BCDE, 6, A\uD83D\uDE00...",
+      "A\uD83D\uDE00BCDE, 3, A\uD83D\uDE00",
+      "A\uD83D\uDE00BCDE, 7, A\uD83D\uDE00BCDE",
+      "\uD83D\uDE00BCDE, 4, ...",
+      "\uD83D\uDE00BCDE, 1, ''"
+  })
+  void testAbbreviatePreservesSurrogatePairs(String text, int width, String expected)
+      throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    PebbleTemplate template = pebble.getTemplate("{{ text | abbreviate(width) }}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("text", text);
+    context.put("width", width);
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals(expected, writer.toString());
   }
 
   @Test
