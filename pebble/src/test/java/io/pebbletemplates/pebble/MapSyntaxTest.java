@@ -431,14 +431,16 @@ class MapSyntaxTest {
   @Test
   void testNestedMaps() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .extension(new TestingExtension())
         .strictVariables(false).build();
 
-    String source = "{{ { 1 : {}, 2 : { 1 : 1 }, { 3 : 3} : 3, 4 : { 4 : { 4 : 4 } } } }}";
+    // map literals are HashMaps, so print the entries sorted (the nested maps have one entry each)
+    String source = "{{ { 1 : {}, 2 : { 1 : 1 }, { 3 : 3} : 3, 4 : { 4 : { 4 : 4 } } } | mapToString }}";
     PebbleTemplate template = pebble.getTemplate(source);
 
     Writer writer = new StringWriter();
     template.evaluate(writer, new HashMap<>());
-    assertEquals("{{3=3}=3, 1={}, 2={1=1}, 4={4={4=4}}}", writer.toString());
+    assertEquals("{1={}, 2={1=1}, 4={4={4=4}}, {3=3}=3}", writer.toString());
   }
 
   @Test
