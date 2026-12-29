@@ -1775,6 +1775,17 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testMergeArrayWithListAndFail() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+    PebbleTemplate template = pebble.getTemplate("{{ arr|merge([2]) }}");
+
+    Map<String, Object> context = new HashMap<>();
+    context.put("arr", new int[]{1});
+
+    assertThrows(PebbleException.class, () -> template.evaluate(new StringWriter(), context));
+  }
+
+  @Test
   void testMergeMapWithStringAndFail() throws PebbleException, IOException {
     assertThrows(UnsupportedOperationException.class, () -> {
       PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())

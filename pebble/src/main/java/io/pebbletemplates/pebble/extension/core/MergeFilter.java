@@ -106,6 +106,11 @@ public class MergeFilter implements Filter {
 
   private Object mergeAsArray(Object arg1, Object arg2, int lineNumber, PebbleTemplate self)
       throws PebbleException {
+    if (!arg2.getClass().isArray()) {
+      throw new PebbleException(null,
+          "Currently, only Arrays can be merged with an Array. Arg2: " + arg2.getClass()
+              .getName(), lineNumber, self.getName());
+    }
     Class<?> arg1Class = arg1.getClass().getComponentType();
     Class<?> arg2Class = arg2.getClass().getComponentType();
     if (!arg1Class.equals(arg2Class)) {
