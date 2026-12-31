@@ -20,9 +20,11 @@ import java.io.StringWriter;
 import java.io.Writer;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class WritingTest {
 
@@ -74,6 +76,43 @@ class WritingTest {
 
       assertEquals("beginning first middle second end third", writer.toString());
     }
+  }
+
+  /**
+   * The parallel tag used to fail with a ClassCastException when the writer it rendered into was
+   * not the FutureWriter itself.
+   */
+  @Test
+  void testParallelTagWithOtherWriters() throws PebbleException, IOException {
+    ExecutorService es = Executors.newCachedThreadPool();
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .executorService(es).build();
+    String[] sources = {
+        "{% cache 'key' %}{% parallel %}a{% endparallel %}b{% endcache %}",
+        "{% macro m() %}{% parallel %}a{% endparallel %}b{% endmacro %}{{ m() }}",
+        "{% filter lower %}{% parallel %}A{% endparallel %}b{% endfilter %}"};
+    for (String source : sources) {
+      Writer writer = new StringWriter();
+      pebble.getTemplate(source).evaluate(writer);
+
+      assertEquals("ab", writer.toString());
+    }
+
+    Writer blockWriter = new StringWriter();
+    pebble.getTemplate("{% block x %}{% parallel %}a{% endparallel %}b{% endblock %}")
+        .evaluateBlock("x", blockWriter);
+    assertEquals("ab", blockWriter.toString());
+
+    PebbleEngine limited = new PebbleEngine.Builder().loader(new StringLoader())
+        .executorService(es).maxRenderedSize(100).build();
+    Writer limitedWriter = new StringWriter();
+    limited.getTemplate("{% parallel %}a{% endparallel %}b").evaluate(limitedWriter);
+    assertEquals("ab", limitedWriter.toString());
+
+    PebbleTemplate tooLong = limited.getTemplate(
+        "{% parallel %}{% for i in range(1, 200) %}a{% endfor %}{% endparallel %}");
+    assertThrows(IOException.class, () -> tooLong.evaluate(new StringWriter()));
+    es.shutdown();
   }
 
   public class SlowObject {
