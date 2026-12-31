@@ -302,23 +302,39 @@ See the {{ anchor('escaping guide', 'Escaping') }} for more information on how a
 escaping strategies that are available.
 
 ## Whitespace
-The first newline after a pebble tag is automatically ignored; all other whitespace is ignored by Pebble and will be
-included in the rendered output.
+By default, Pebble removes one newline immediately after a tag. To keep that newline, call
+`newLineTrimming(false)` on the `PebbleEngine.Builder`.
 
-Pebble provides a whitespace control modifier to trim leading or trailing whitespace adjacent to any pebble tag.
+The `-` modifier trims adjacent whitespace, including newlines, even when automatic trimming is disabled.
+A hyphen on the left trims whitespace before the tag. A hyphen on the right trims whitespace after it.
 ```twig
 {% verbatim %}
 <p> 		{{- "no whitespace" -}}		</p>
 {# output: "<p>no whitespace</p>" #}
-{%- endverbatim %}
+{% endverbatim %}
 ```
 It is also possible to only use the modifier on one side of the tag:
 ```twig
 {% verbatim %}
 <p> 		{{- "no leading whitespace" }}		</p>
-{# output: "<p>no whitespace		</p>" #}
-{%- endverbatim %}
+{# output: "<p>no leading whitespace		</p>" #}
+{% endverbatim %}
 ```
+
+With `newLineTrimming(false)`, use a hyphen only on the right of the `if` tag to remove the newline that follows it.
+
+```twig
+{% verbatim %}
+Hello,
+
+{% if addressChanged -%}
+Your email address has changed.
+{% endif %}
+{% endverbatim %}
+```
+
+When `addressChanged` is true, one blank line separates `Hello,` from the message. Adding a hyphen on the left
+of the `if` tag would remove both newlines after `Hello,`.
 
 ## Comments
 You can comment out any part of the template using the `{# ... #}` delimiters. These comments will not appear in
