@@ -63,12 +63,20 @@ public class RangeFunction implements Function {
       long endNum = ((Number) end).longValue();
 
       if (incrementNum > 0) {
-        for (long i = startNum; i <= endNum; i += incrementNum) {
+        for (long i = startNum; i <= endNum; ) {
           results.add(i);
+          if (i > endNum - incrementNum) {
+            break;
+          }
+          i += incrementNum;
         }
       } else if (incrementNum < 0) {
-        for (long i = startNum; i >= endNum; i += incrementNum) {
+        for (long i = startNum; i >= endNum; ) {
           results.add(i);
+          if (i < endNum - incrementNum) {
+            break;
+          }
+          i += incrementNum;
         }
       } else {
         throw new PebbleException(null,
@@ -90,12 +98,20 @@ public class RangeFunction implements Function {
       char endChar = endStr.charAt(0);
 
       if (incrementNum > 0) {
-        for (int i = startChar; i <= endChar; i += incrementNum) {
+        for (long i = startChar; i <= endChar; ) {
           results.add((char) i);
+          if (i > endChar - incrementNum) {
+            break;
+          }
+          i += incrementNum;
         }
       } else if (incrementNum < 0) {
-        for (int i = startChar; i >= endChar; i += incrementNum) {
+        for (long i = startChar; i >= endChar; ) {
           results.add((char) i);
+          if (i < endChar - incrementNum) {
+            break;
+          }
+          i += incrementNum;
         }
       } else {
         throw new PebbleException(null,
