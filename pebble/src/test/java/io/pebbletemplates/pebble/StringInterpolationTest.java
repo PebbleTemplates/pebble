@@ -62,6 +62,35 @@ class StringInterpolationTest {
     assertEquals("The cow says: \"moo\"", this.evaluate(str));
   }
 
+  /**
+   * Escaped quotes next to an interpolation are unescaped like in a plain string.
+   */
+  @Test
+  void testEscapedQuotesNextToInterpolation() throws Exception {
+    String src = "{{ \"The cow says: \\\"#{ sound }\\\"\" | raw }}";
+    Map<String, Object> ctx = new HashMap<>();
+    ctx.put("sound", "moo");
+    assertEquals("The cow says: \"moo\"", this.evaluate(src, ctx));
+  }
+
+  /**
+   * Escaped backslashes next to an interpolation are unescaped like in a plain string.
+   */
+  @Test
+  void testEscapedBackslashesNextToInterpolation() throws Exception {
+    String src = "{{ \"C:\\\\#{ 'temp' }\\\\\" }}";
+    assertEquals("C:\\temp\\", this.evaluate(src));
+  }
+
+  /**
+   * A number sign without an interpolation doesn't change how the string is unescaped.
+   */
+  @Test
+  void testEscapedQuotesInStringWithNumberSign() throws Exception {
+    String src = "{{ \"The \\\"#1\\\" cow\" }}";
+    assertEquals("The \"#1\" cow", this.evaluate(src));
+  }
+
   @Test
   void testNestedInterpolation0() throws Exception {
     String src = "{{ \"Nested: #{ outer + \" #{ inner }\" }\" }}";
