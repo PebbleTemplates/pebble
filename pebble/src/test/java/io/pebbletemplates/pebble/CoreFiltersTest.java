@@ -55,6 +55,25 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testAbsMinValues() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ value | abs }}");
+
+    Map<String, Object> context = new HashMap<>();
+    context.put("value", Integer.MIN_VALUE);
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("2147483648", writer.toString());
+
+    context.put("value", Long.MIN_VALUE);
+    writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("9223372036854775808", writer.toString());
+  }
+
+  @Test
   void testChainedFiltersWithNullInput() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();
