@@ -56,10 +56,13 @@ public class AbbreviateFilter implements Filter {
     if (length <= maxWidth) {
       return value;
     }
-    if (maxWidth <= 3) {
-      return value.substring(0, (int) maxWidth);
+
+    String suffix = maxWidth > ellipsis.length() ? ellipsis : "";
+    int end = (int) maxWidth - suffix.length();
+    if (end > 0 && Character.isSurrogatePair(value.charAt(end - 1), value.charAt(end))) {
+      end--;
     }
-    return value.substring(0, (int) Math.max(0, maxWidth - 3)) + ellipsis;
+    return value.substring(0, end) + suffix;
   }
 
 }
