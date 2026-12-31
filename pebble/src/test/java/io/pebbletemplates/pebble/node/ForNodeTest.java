@@ -154,4 +154,32 @@ class ForNodeTest {
     assertEquals("0123456789", writer.toString());
   }
 
+  @Test
+  void exposesLoopMetadataForEnumeration() throws Exception {
+    assertEquals("true:false:0:3:2=a;false:false:1:3:1=null;false:true:2:3:0=c;",
+        this.renderEnumeration(
+            "{% for item in items %}{{ loop.first }}:{{ loop.last }}:{{ loop.index }}:"
+                + "{{ loop.length }}:{{ loop.revindex }}={{ item is null ? 'null' : item }};"
+                + "{% endfor %}"));
+  }
+
+  @Test
+  void countsAllElementsOfEnumerationInLaterIteration() throws Exception {
+    assertEquals("a,null,c of 3", this.renderEnumeration(
+        "{% for item in items %}{{ item is null ? 'null' : item }}"
+            + "{% if loop.last %} of {{ loop.length }}{% else %},{% endif %}{% endfor %}"));
+  }
+
+  private String renderEnumeration(String source) throws Exception {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+    Map<String, Object> context = new HashMap<>();
+    context.put("items",
+        java.util.Collections.enumeration(java.util.Arrays.asList("a", null, "c")));
+
+    Writer writer = new StringWriter();
+    pebble.getTemplate(source).evaluate(writer, context);
+    return writer.toString();
+  }
+
 }

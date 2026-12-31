@@ -20,9 +20,12 @@ import io.pebbletemplates.pebble.template.ScopeChain;
 import java.io.IOException;
 import java.io.Writer;
 import java.lang.reflect.Array;
+import java.util.AbstractCollection;
 import java.util.Enumeration;
 import java.util.Iterator;
+import java.util.LinkedList;
 import java.util.Map;
+import java.util.Queue;
 
 /**
  * Represents a "for" loop within the template.
@@ -109,7 +112,9 @@ public class ForNode extends AbstractRenderableNode {
       ScopeChain scopeChain = context.getScopeChain();
       scopeChain.pushScope();
 
-      LazyLength length = new LazyLength(iterableEvaluation);
+      // an enumeration can only be read once, so its adapter has to do the counting
+      LazyLength length = new LazyLength(
+          iterableEvaluation instanceof Enumeration ? iterable : iterableEvaluation);
 
       int index = 0;
 
@@ -234,14 +239,38 @@ public class ForNode extends AbstractRenderableNode {
   }
 
   /**
-   * Adapts an Enumeration to an Iterable
+   * Adapts an Enumeration to an Iterable. Asking for the size reads the remaining elements ahead
+   * and keeps them for the iterator. The methods are synchronized because the body of a parallel
+   * tag can ask for the size while the loop goes on.
    */
-  private class EnumerationIterable implements Iterable<Object> {
+  private static class EnumerationIterable extends AbstractCollection<Object> {
 
-    private Enumeration<Object> obj;
+    private final Enumeration<Object> obj;
+
+    private final Queue<Object> readAhead = new LinkedList<>();
+
+    private int returned = 0;
 
     EnumerationIterable(Enumeration<Object> enumeration) {
       this.obj = enumeration;
+    }
+
+    @Override
+    public synchronized int size() {
+      while (this.obj.hasMoreElements()) {
+        this.readAhead.add(this.obj.nextElement());
+      }
+      return this.returned + this.readAhead.size();
+    }
+
+    private synchronized boolean hasNext() {
+      return !this.readAhead.isEmpty() || this.obj.hasMoreElements();
+    }
+
+    private synchronized Object next() {
+      Object next = this.readAhead.isEmpty() ? this.obj.nextElement() : this.readAhead.remove();
+      this.returned++;
+      return next;
     }
 
     @Override
@@ -250,12 +279,12 @@ public class ForNode extends AbstractRenderableNode {
 
         @Override
         public boolean hasNext() {
-          return EnumerationIterable.this.obj.hasMoreElements();
+          return EnumerationIterable.this.hasNext();
         }
 
         @Override
         public Object next() {
-          return EnumerationIterable.this.obj.nextElement();
+          return EnumerationIterable.this.next();
         }
 
         @Override
