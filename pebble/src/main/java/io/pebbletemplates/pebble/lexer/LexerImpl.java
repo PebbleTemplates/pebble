@@ -262,7 +262,7 @@ public final class LexerImpl implements Lexer {
     if (matcher.lookingAt() && matcher.end() > 0) {
       String token = this.source.substring(matcher.end());
       this.source.advance(matcher.end());
-      this.pushToken(Token.Type.STRING, token);
+      this.pushToken(Token.Type.STRING, this.unescape(token, '"'));
       return;
     }
 
@@ -538,16 +538,21 @@ public final class LexerImpl implements Lexer {
     char quotationType = str.charAt(0);
 
     // remove first and last quotation marks
-    str = str.substring(1, str.length() - 1);
+    return this.unescape(str.substring(1, str.length() - 1), quotationType);
+  }
 
+  /**
+   * Un-escapes the backslashes and the quotes of the given type within a string that has no
+   * wrapping quotes.
+   */
+  private String unescape(String str, char quotationType) {
     // unescape quotation marks before backslashes so \\' stays backslash + quote
     if (quotationType == '\'') {
       str = str.replace("\\'", "'");
     } else if (quotationType == '"') {
       str = str.replace("\\\"", "\"");
     }
-    str = str.replace("\\\\", "\\");
-    return str;
+    return str.replace("\\\\", "\\");
   }
 
   private void checkForLeadingWhitespaceTrim(Token leadingToken) {
