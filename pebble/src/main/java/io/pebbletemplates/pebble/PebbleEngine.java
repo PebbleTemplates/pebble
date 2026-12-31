@@ -366,8 +366,9 @@ public class PebbleEngine {
      * <code>{{key1}}\n{{key2}}</code> will have the newline removed.
      * </p>
      * <p>
-     * If <code>newLineTrimming</code> is set to false, then the first newline following a Pebble
-     * tag won't be trimmed.  All newlines will be preserved
+     * Setting <code>newLineTrimming</code> to <code>false</code> disables automatic trimming.
+     * Explicit whitespace control modifiers (<code>-</code>) still remove adjacent whitespace,
+     * including newlines.
      * </p>
      *
      * @param enableNewLineTrimming Whether or not the newline should be trimmed.
