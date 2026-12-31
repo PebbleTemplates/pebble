@@ -125,6 +125,9 @@ public class PebbleTemplateImpl implements PebbleTemplate {
       throws IOException {
     EvaluationContextImpl context = this.initContext(null);
     context.getScopeChain().pushScope(map);
+
+    // Issue #449: if the provided map is immutable, this allows us to still set variables in the template context
+    context.getScopeChain().pushScope(new HashMap<>());
     this.evaluate(new NoopWriter(), context);
 
     this.block(writer, context, blockName, false);
@@ -135,6 +138,9 @@ public class PebbleTemplateImpl implements PebbleTemplate {
       throws IOException {
     EvaluationContextImpl context = this.initContext(locale);
     context.getScopeChain().pushScope(map);
+
+    // Issue #449: if the provided map is immutable, this allows us to still set variables in the template context
+    context.getScopeChain().pushScope(new HashMap<>());
     this.evaluate(new NoopWriter(), context);
 
     this.block(writer, context, blockName, false);

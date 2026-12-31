@@ -171,6 +171,32 @@ class ContextTest {
     assertEquals("context variable value - template variable value", writer.toString());
   }
 
+  /**
+   * A template can set variables when only one block is rendered with an immutable context.
+   */
+  @Test
+  void testImmutableContextWhenEvaluatingBlock() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine
+        .Builder()
+        .loader(new StringLoader())
+        .strictVariables(false)
+        .build();
+    PebbleTemplate template = pebble.getTemplate("" +
+        "{% set templateVariable = 'template variable value' %}" +
+        "{% block content %}{{ contextVariable }} - {{ templateVariable }}{% endblock %}");
+
+    Map<String, Object> originalMap = new HashMap<>();
+    originalMap.put("contextVariable", "context variable value");
+
+    Writer writer = new StringWriter();
+    template.evaluateBlock("content", writer, new ImmutableMap<>(originalMap));
+    assertEquals("context variable value - template variable value", writer.toString());
+
+    writer = new StringWriter();
+    template.evaluateBlock("content", writer, new ImmutableMap<>(originalMap), Locale.CANADA);
+    assertEquals("context variable value - template variable value", writer.toString());
+  }
+
   private static class ImmutableMap<T, U> implements Map<T, U> {
 
     private final Map<T, U> delegate;
