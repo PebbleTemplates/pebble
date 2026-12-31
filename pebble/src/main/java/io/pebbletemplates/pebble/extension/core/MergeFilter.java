@@ -15,7 +15,7 @@ import io.pebbletemplates.pebble.template.PebbleTemplate;
 
 import java.lang.reflect.Array;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -65,12 +65,12 @@ public class MergeFilter implements Filter {
     Map<Object, Object> output;
     if (arg2 instanceof Map) {
       Map<?, ?> collection2 = (Map<?, ?>) arg2;
-      output = new HashMap<>(arg1.size() + collection2.size() + 16);
+      output = new LinkedHashMap<>(arg1.size() + collection2.size() + 16);
       output.putAll(arg1);
       output.putAll(collection2);
     } else if (arg2 instanceof List) {
       List<?> collection2 = (List<?>) arg2;
-      output = new HashMap<>(arg1.size() + collection2.size() + 16);
+      output = new LinkedHashMap<>(arg1.size() + collection2.size() + 16);
       output.putAll(arg1);
       for (Object o : collection2) {
         output.put(o, o);
