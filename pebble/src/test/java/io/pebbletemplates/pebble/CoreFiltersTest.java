@@ -967,6 +967,16 @@ class CoreFiltersTest {
   }
 
   @Test
+  void testFirstAndLastWithSupplementaryCharacters() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader()).build();
+    PebbleTemplate template = pebble.getTemplate("{{ name | first }}:{{ name | last }}");
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, Collections.singletonMap("name", "\uD801\uDC00abc\uD801\uDC28"));
+    assertEquals("\uD801\uDC00:\uD801\uDC28", writer.toString());
+  }
+
+  @Test
   void testFirstWithEmptyStringInput() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
         .strictVariables(false).build();

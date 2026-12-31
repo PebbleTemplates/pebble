@@ -38,7 +38,14 @@ public class LastFilter implements Filter {
 
     if (input instanceof String) {
       String inputString = (String) input;
-      return inputString.isEmpty() ? null : inputString.charAt(inputString.length() - 1);
+      if (inputString.isEmpty()) {
+        return null;
+      }
+      int codePoint = inputString.codePointBefore(inputString.length());
+      if (Character.isSupplementaryCodePoint(codePoint)) {
+        return inputString.substring(inputString.length() - 2);
+      }
+      return (char) codePoint;
     }
 
     if (input.getClass().isArray()) {
