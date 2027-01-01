@@ -37,6 +37,10 @@ public class LimitedSizeWriter extends Writer {
         return new LimitedSizeWriter(internalWriter, context);
     }
 
+    public Writer getInternalWriter() {
+        return this.internalWriter;
+    }
+
     private LimitedSizeWriter(Writer internalWriter, RenderedSizeContext context) {
         if (context.getMaxRenderedSize() < 0) {
             throw new IllegalArgumentException("maxRenderedSize should not be negative");

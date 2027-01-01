@@ -12,6 +12,7 @@ import io.pebbletemplates.pebble.extension.NodeVisitor;
 import io.pebbletemplates.pebble.template.EvaluationContextImpl;
 import io.pebbletemplates.pebble.template.PebbleTemplateImpl;
 import io.pebbletemplates.pebble.utils.FutureWriter;
+import io.pebbletemplates.pebble.utils.LimitedSizeWriter;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.Writer;
@@ -46,6 +47,10 @@ public class ParallelNode extends AbstractRenderableNode {
 
     ExecutorService es = context.getExecutorService();
 
+    Writer target = writer instanceof LimitedSizeWriter
+        ? ((LimitedSizeWriter) writer).getInternalWriter()
+        : writer;
+
     if (es == null) {
 
       if (!this.hasWarnedAboutNonExistingExecutorService) {
@@ -62,12 +67,20 @@ public class ParallelNode extends AbstractRenderableNode {
        */
       this.body.render(self, writer, context);
 
+    } else if (!(target instanceof FutureWriter)) {
+
+      // macros, blocks, the cache tag etc. collect their output in a plain writer, which cannot
+      // wait for a future, so the contents are rendered in sequence
+      this.body.render(self, writer, context);
+
     } else {
 
       final EvaluationContextImpl contextCopy = context.threadSafeCopy(self);
 
       final StringWriter newStringWriter = new StringWriter();
-      final Writer newFutureWriter = new FutureWriter(newStringWriter);
+      // counts against the limit of the whole template, the futures bypass the outer writer
+      final Writer newFutureWriter = LimitedSizeWriter
+          .from(new FutureWriter(newStringWriter), context);
 
       Future<String> future = es.submit(() -> {
         this.body.render(self, newFutureWriter, contextCopy);
@@ -75,7 +88,7 @@ public class ParallelNode extends AbstractRenderableNode {
         newFutureWriter.close();
         return newStringWriter.toString();
       });
-      ((FutureWriter) writer).enqueue(future);
+      ((FutureWriter) target).enqueue(future);
     }
   }
 
