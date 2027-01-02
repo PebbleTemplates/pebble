@@ -4,12 +4,16 @@ import io.pebbletemplates.pebble.PebbleEngine;
 import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.loader.StringLoader;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.Writer;
 import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.MissingFormatArgumentException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,6 +21,24 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 
 class FormatFilterTest {
+
+    private Locale defaultLocale;
+    private Locale displayLocale;
+    private Locale formatLocale;
+
+    @BeforeEach
+    void saveLocales() {
+        defaultLocale = Locale.getDefault();
+        displayLocale = Locale.getDefault(Locale.Category.DISPLAY);
+        formatLocale = Locale.getDefault(Locale.Category.FORMAT);
+    }
+
+    @AfterEach
+    void restoreLocales() {
+        Locale.setDefault(defaultLocale);
+        Locale.setDefault(Locale.Category.DISPLAY, displayLocale);
+        Locale.setDefault(Locale.Category.FORMAT, formatLocale);
+    }
 
     @Test
     void itShouldThrowExceptionWhenNotEnoughArguments() {
@@ -175,5 +197,81 @@ class FormatFilterTest {
         Writer writer = new StringWriter();
         template.evaluate(writer, new HashMap<>());
         assertThat(writer.toString()).isEqualTo("Count: 5 items, Price: $19.99, Name: Widget");
+    }
+
+    /**
+     * The locale given to the evaluation decides the number format.
+     */
+    @Test
+    void itShouldFormatWithTheLocaleOfTheEvaluation() throws PebbleException, IOException {
+        Locale.setDefault(Locale.US);
+        PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+            .strictVariables(false).build();
+
+        String source = "{{ '%,.2f' | format(x) }}";
+        PebbleTemplate template = pebble.getTemplate(source);
+
+        Map<String, Object> context = new HashMap<>();
+        context.put("x", 1234.5);
+        Writer writer = new StringWriter();
+        template.evaluate(writer, context, Locale.GERMANY);
+        assertThat(writer.toString()).isEqualTo("1.234,50");
+    }
+
+    /**
+     * The US locale given to the evaluation wins over a German JVM default.
+     */
+    @Test
+    void itShouldFormatWithTheUsLocaleOfTheEvaluation() throws PebbleException, IOException {
+        Locale.setDefault(Locale.GERMANY);
+        PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+            .strictVariables(false).build();
+
+        String source = "{{ '%,.2f' | format(x) }}";
+        PebbleTemplate template = pebble.getTemplate(source);
+
+        Map<String, Object> context = new HashMap<>();
+        context.put("x", 1234.5);
+        Writer writer = new StringWriter();
+        template.evaluate(writer, context, Locale.US);
+        assertThat(writer.toString()).isEqualTo("1,234.50");
+    }
+
+    /**
+     * The default locale of the engine is used when the evaluation gives none.
+     */
+    @Test
+    void itShouldFormatWithTheDefaultLocaleOfTheEngine() throws PebbleException, IOException {
+        Locale.setDefault(Locale.US);
+        PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+            .strictVariables(false).defaultLocale(Locale.GERMANY).build();
+
+        String source = "{{ '%,.2f' | format(x) }}";
+        PebbleTemplate template = pebble.getTemplate(source);
+
+        Map<String, Object> context = new HashMap<>();
+        context.put("x", 1234.5);
+        Writer writer = new StringWriter();
+        template.evaluate(writer, context);
+        assertThat(writer.toString()).isEqualTo("1.234,50");
+    }
+
+    /**
+     * Without a locale in the engine or the evaluation, the JVM default is used.
+     */
+    @Test
+    void itShouldFormatWithTheLocaleOfTheJvmWhenNoneIsGiven() throws PebbleException, IOException {
+        Locale.setDefault(Locale.GERMANY);
+        PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+            .strictVariables(false).build();
+
+        String source = "{{ '%,.2f' | format(x) }}";
+        PebbleTemplate template = pebble.getTemplate(source);
+
+        Map<String, Object> context = new HashMap<>();
+        context.put("x", 1234.5);
+        Writer writer = new StringWriter();
+        template.evaluate(writer, context);
+        assertThat(writer.toString()).isEqualTo("1.234,50");
     }
 }
