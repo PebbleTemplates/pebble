@@ -42,6 +42,6 @@ public class FormatFilter implements Filter {
             .mapToObj(i -> args.get(String.valueOf(i)))
             .toArray();
 
-        return String.format(input.toString(), formatArgs);
+        return String.format(context.getLocale(), input.toString(), formatArgs);
     }
 }
