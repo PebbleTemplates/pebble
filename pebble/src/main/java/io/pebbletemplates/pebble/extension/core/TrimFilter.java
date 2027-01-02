@@ -28,7 +28,7 @@ public class TrimFilter implements Filter {
     if (input == null) {
       return null;
     }
-    String str = (String) input;
+    String str = input.toString();
     return str.trim();
   }
 

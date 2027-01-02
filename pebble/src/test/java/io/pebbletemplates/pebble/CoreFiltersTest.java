@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.Writer;
+import java.net.URI;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -444,6 +445,24 @@ class CoreFiltersTest {
     assertEquals("", writer.toString());
   }
 
+  /**
+   * Tests that the urlencode filter encodes the string form of an input that is not a String.
+   */
+  @Test
+  void testUrlEncodeWithNonStringInput() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ id | urlencode }} {{ uri | urlencode }}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("id", 42L);
+    context.put("uri", URI.create("http://a/b?c"));
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("42 http%3A%2F%2Fa%2Fb%3Fc", writer.toString());
+  }
+
   @Test
   void testNumberFormatFilterWithFormat() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
@@ -655,6 +674,38 @@ class CoreFiltersTest {
     assertEquals("", writer.toString());
   }
 
+  /**
+   * Tests that the capitalize filter accepts an input that is not a String.
+   */
+  @Test
+  void testCapitalizeWithNonStringInput() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ id | capitalize }}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("id", 42L);
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("42", writer.toString());
+  }
+
+  /**
+   * Tests that the capitalize filter accepts the Character returned by the first filter.
+   */
+  @Test
+  void testCapitalizeWithCharacterInput() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ 'pebble' | first | capitalize }}");
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer);
+    assertEquals("P", writer.toString());
+  }
+
   @Test
   void testSortFilter() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
@@ -825,6 +876,23 @@ class CoreFiltersTest {
     assertEquals(" \nTest", writer.toString());
   }
 
+  /**
+   * Tests that the title filter accepts an input that is not a String.
+   */
+  @Test
+  void testTitleWithNonStringInput() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ id | title }}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("id", 42L);
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("42", writer.toString());
+  }
+
   @Test
   void testTrim() throws PebbleException, IOException {
     PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
@@ -848,6 +916,24 @@ class CoreFiltersTest {
     Writer writer = new StringWriter();
     template.evaluate(writer);
     assertEquals("", writer.toString());
+  }
+
+  /**
+   * Tests that the trim filter trims the string form of an input that is not a String.
+   */
+  @Test
+  void testTrimWithNonStringInput() throws PebbleException, IOException {
+    PebbleEngine pebble = new PebbleEngine.Builder().loader(new StringLoader())
+        .strictVariables(false).build();
+
+    PebbleTemplate template = pebble.getTemplate("{{ id | trim }} {{ text | trim }}");
+    Map<String, Object> context = new HashMap<>();
+    context.put("id", 42L);
+    context.put("text", new StringBuilder(" ab "));
+
+    Writer writer = new StringWriter();
+    template.evaluate(writer, context);
+    assertEquals("42 ab", writer.toString());
   }
 
   @Test

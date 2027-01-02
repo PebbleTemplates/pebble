@@ -29,7 +29,7 @@ public class CapitalizeFilter implements Filter {
     if (input == null) {
       return null;
     }
-    String value = (String) input;
+    String value = input.toString();
 
     if (value.length() == 0) {
       return value;
