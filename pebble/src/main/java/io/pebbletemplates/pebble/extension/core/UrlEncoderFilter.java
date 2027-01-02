@@ -30,7 +30,7 @@ public class UrlEncoderFilter implements Filter {
     if (input == null) {
       return null;
     }
-    String arg = (String) input;
+    String arg = input.toString();
     try {
       arg = URLEncoder.encode(arg, "UTF-8");
     } catch (UnsupportedEncodingException e) {
